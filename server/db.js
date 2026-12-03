@@ -111,6 +111,23 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_invites_inviter ON invites(inviter_id);
 `);
 
+// ── Mudanças de jornada com data ─────────────────────────────────────────────
+// `settings.schedule` é a jornada desde o início; cada linha aqui é uma mudança
+// que passa a valer em `effective_from` (data local, inclusive) até a próxima.
+// Sem isso, trocar a jornada recalculava todo o histórico do banco de horas
+// com o valor novo (ex.: redução de 44h → 42h → 40h semanais).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS schedule_versions (
+    user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    effective_from TEXT NOT NULL,                  -- 'YYYY-MM-DD' local
+    schedule       TEXT NOT NULL,                  -- mesmo JSON de settings.schedule
+    PRIMARY KEY (user_id, effective_from)
+  );
+`);
+
+/** Marcador da jornada "desde o início" (a que fica em settings.schedule). */
+export const SCHEDULE_BASE = '0000-01-01';
+
 // ── client_id: idempotência da fila offline ──────────────────────────────────
 // O app pode registrar pontos sem conexão e reenviá-los depois; se a resposta
 // se perder no caminho, o mesmo ponto chega duas vezes. O id gerado no cliente

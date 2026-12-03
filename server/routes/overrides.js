@@ -2,8 +2,8 @@ import express from 'express';
 import { z } from 'zod';
 import db from '../db.js';
 import { requireAuth } from '../auth.js';
-import { isDateKey, weekdayOf } from '../time.js';
-import { getSettings, addDays } from '../summary.js';
+import { isDateKey } from '../time.js';
+import { getSettings, addDays, scheduledFor } from '../summary.js';
 
 const router = express.Router();
 router.use(requireAuth);
@@ -64,10 +64,9 @@ router.put('/range', (req, res) => {
     return res.status(400).json({ error: `período muito longo (máx. ${MAX_RANGE_DAYS} dias)` });
   }
 
-  const { schedule } = getSettings(req.user.id);
-  const alvo = onlyWorkdays
-    ? dates.filter((d) => (schedule[String(weekdayOf(d))]?.expected || 0) > 0)
-    : dates;
+  // a jornada que valia em cada dia, não a de hoje
+  const settings = getSettings(req.user.id);
+  const alvo = onlyWorkdays ? dates.filter((d) => scheduledFor(d, settings) > 0) : dates;
 
   db.transaction(() => {
     for (const date of alvo) {

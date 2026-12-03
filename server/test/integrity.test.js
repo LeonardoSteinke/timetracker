@@ -121,6 +121,35 @@ test('saldo total desconta jornada sem pontos e respeita ocorrências', () => {
   assert.equal(result.days, 3);
 });
 
+test('mudança de jornada só vale a partir da data e não mexe no histórico', () => {
+  const userId = db.prepare("INSERT INTO users (name, username, password_hash) VALUES ('Escala','escala','x')").run().lastInsertRowid;
+  const semana = (min) => Object.fromEntries(Array.from({ length: 7 }, (_, d) => [d, { expected: d >= 1 && d <= 5 ? min : 0, break: 60 }]));
+  db.prepare('INSERT INTO settings (user_id, tolerance_minutes, schedule) VALUES (?, 0, ?)')
+    .run(userId, JSON.stringify(semana(528)));
+  const insert = db.prepare("INSERT INTO punches (user_id, ts, kind) VALUES (?, ?, 'clock_in')");
+  // seg 14/12 e ter 15/12 (44h); qua 16/12 e qui 17/12 (42h); sex 18/12 (40h); 8h cravadas por dia
+  for (const dia of ['14', '15', '16', '17', '18']) {
+    insert.run(userId, `2026-12-${dia}T11:00:00.000Z`);
+    insert.run(userId, `2026-12-${dia}T19:00:00.000Z`);
+  }
+  const agora = '2026-12-18T22:00:00.000Z';
+  const antes = totalBalance(userId, getSettings(userId, agora), agora).totalBalance;
+  assert.equal(antes, 5 * (480 - 528));
+
+  const versao = db.prepare('INSERT INTO schedule_versions (user_id, effective_from, schedule) VALUES (?, ?, ?)');
+  versao.run(userId, '2026-12-16', JSON.stringify(semana(504)));
+  versao.run(userId, '2026-12-18', JSON.stringify(semana(480)));
+
+  const settings = getSettings(userId, agora);
+  assert.equal(settings.schedule_from, '2026-12-18');
+  assert.deepEqual(settings.schedules.map((v) => v.effective_from), ['0000-01-01', '2026-12-16', '2026-12-18']);
+  assert.equal(getSettings(userId, '2026-12-15T12:00:00.000Z').schedule_from, '0000-01-01');
+
+  const dias = rangeSummaries(userId, '2026-12-14', '2026-12-18', settings, agora);
+  assert.deepEqual(dias.map((d) => d.expectedMinutes), [528, 528, 504, 504, 480]);
+  assert.equal(totalBalance(userId, settings, agora).totalBalance, 2 * -48 + 2 * -24 + 0);
+});
+
 test('backup é consistente e conserva somente os três dias mais recentes', async () => {
   for (const day of ['2026-08-01', '2026-08-02', '2026-08-03', '2026-08-04']) {
     const result = await runDailyBackup(new Date(`${day}T12:00:00.000Z`));

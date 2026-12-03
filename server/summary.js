@@ -1,32 +1,62 @@
-import db, { DEFAULT_SCHEDULE, DEFAULT_MIN_BREAK, DEFAULT_TOLERANCE, NOTIFY_DEFAULTS } from './db.js';
+import db, { DEFAULT_SCHEDULE, DEFAULT_MIN_BREAK, DEFAULT_TOLERANCE, NOTIFY_DEFAULTS, SCHEDULE_BASE } from './db.js';
 import { localDateKey, weekdayOf, computeDay, dayBalance } from './time.js';
 
-/** Carrega e normaliza as configurações do usuário. */
-export function getSettings(userId) {
-  const row = db.prepare('SELECT * FROM settings WHERE user_id = ?').get(userId);
-  if (!row) {
-    return {
-      tolerance_minutes: DEFAULT_TOLERANCE,
-      timezone: process.env.TZ || 'America/Sao_Paulo',
-      week_start: 1,
-      min_break_minutes: DEFAULT_MIN_BREAK,
-      predict_min_break: 1,
-      ...NOTIFY_DEFAULTS,
-      schedule: DEFAULT_SCHEDULE,
-    };
-  }
-  let schedule;
+function parseSchedule(json) {
   try {
-    schedule = JSON.parse(row.schedule);
+    return JSON.parse(json);
   } catch {
-    schedule = DEFAULT_SCHEDULE;
+    return DEFAULT_SCHEDULE;
   }
-  return { ...row, schedule };
 }
 
-function scheduledFor(dateKey, settings) {
+/**
+ * Carrega e normaliza as configurações do usuário.
+ *
+ * `schedules` é o histórico da jornada em ordem de data: a primeira entrada é a
+ * de sempre (`SCHEDULE_BASE`) e cada uma vale até a seguinte começar. Os campos
+ * `schedule`/`schedule_from` são a versão que vale hoje — é o que a tela edita
+ * e o que o modo offline usa.
+ */
+export function getSettings(userId, nowIso = new Date().toISOString()) {
+  const row = db.prepare('SELECT * FROM settings WHERE user_id = ?').get(userId);
+  const base = row
+    ? { ...row }
+    : {
+        tolerance_minutes: DEFAULT_TOLERANCE,
+        timezone: process.env.TZ || 'America/Sao_Paulo',
+        week_start: 1,
+        min_break_minutes: DEFAULT_MIN_BREAK,
+        predict_min_break: 1,
+        ...NOTIFY_DEFAULTS,
+      };
+  const mudancas = db
+    .prepare('SELECT effective_from, schedule FROM schedule_versions WHERE user_id = ? AND effective_from > ? ORDER BY effective_from')
+    .all(userId, SCHEDULE_BASE)
+    .map((v) => ({ effective_from: v.effective_from, schedule: parseSchedule(v.schedule) }));
+  const schedules = [
+    { effective_from: SCHEDULE_BASE, schedule: row ? parseSchedule(row.schedule) : DEFAULT_SCHEDULE },
+    ...mudancas,
+  ];
+  const settings = { ...base, schedules };
+  const vigente = scheduleVersionOn(settings, localDateKey(nowIso, settings.timezone));
+  return { ...settings, schedule: vigente.schedule, schedule_from: vigente.effective_from };
+}
+
+/** Versão da jornada que vale na data (a última que começou até ela). */
+export function scheduleVersionOn(settings, dateKey) {
+  let atual = settings.schedules[0];
+  for (const v of settings.schedules) {
+    if (v.effective_from <= dateKey) atual = v;
+    else break;
+  }
+  return atual;
+}
+
+/** Minutos previstos pela jornada semanal num dia, sem considerar exceções. */
+export function scheduledFor(dateKey, settings) {
+  const { schedule } = scheduleVersionOn(settings, dateKey);
   const wd = weekdayOf(dateKey);
-  const day = settings.schedule[wd] || settings.schedule[String(wd)] || { expected: 0 };
+  const day = schedule[wd] || schedule[String(wd)] || { expected: 0 };
   return day.expected || 0;
 }
 

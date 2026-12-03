@@ -14,16 +14,19 @@ export function useSettings() {
     api.get<TSettings>('/api/settings').then(setS).catch((e) => setError((e as Error).message));
   }, []);
 
-  async function save() {
-    if (!s) return;
+  /** Grava o objeto inteiro; devolve se deu certo. */
+  async function save(): Promise<boolean> {
+    if (!s) return false;
     setError('');
     try {
       const novo = await api.put<TSettings>('/api/settings', s);
       setS(novo);
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     }
   }
 

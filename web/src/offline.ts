@@ -112,7 +112,13 @@ export function getCachedToday(): TodayResponse | null {
   if (snap.today.date === hoje) return snap;
 
   const weekday = new Date(`${hoje}T12:00:00Z`).getUTCDay();
-  const cfg = getCachedSettings()?.schedule?.[String(weekday)];
+  // a versão da jornada que vale hoje, que pode ter começado depois do cache
+  const cached = getCachedSettings();
+  let schedule = cached?.schedule;
+  for (const v of cached?.schedules ?? []) {
+    if (v.effective_from <= hoje) schedule = v.schedule;
+  }
+  const cfg = schedule?.[String(weekday)];
   const previsto = cfg?.expected ?? 0;
   const dia: DaySummary = {
     ...snap.today,

@@ -44,6 +44,11 @@ e remover registros.
 a jornada prevista vai a zero, então o dia não gera saldo negativo. Ou defina uma
 jornada especial com os minutos na mão.
 
+**Mudanças de jornada com data** — quando a carga horária muda (ex.: 44h → 42h
+→ 40h semanais), a nova jornada é cadastrada a partir de uma data em
+**Ajustes → Jornada**. Cada dia usa a jornada que valia nele, então o saldo dos
+dias anteriores à mudança não é recalculado com o valor novo.
+
 **Exportar CSV** — baixa o período do histórico com entrada, saída, trabalhado,
 previsto e saldo por dia. Separador `;` e BOM, para abrir direto no Excel em
 português.

@@ -1,8 +1,9 @@
 import express from 'express';
 import { z } from 'zod';
-import db, { DEFAULT_MIN_BREAK } from '../db.js';
+import db, { DEFAULT_MIN_BREAK, SCHEDULE_BASE } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { getSettings } from '../summary.js';
+import { isDateKey } from '../time.js';
 
 const router = express.Router();
 router.use(requireAuth);
@@ -24,6 +25,9 @@ function fusoValido(tz) {
 /** Liga/desliga como o SQLite guarda: 0 ou 1. */
 const liga = z.union([z.literal(0), z.literal(1)]);
 
+/** Data de início de uma versão da jornada: um dia real ou "desde o início". */
+const scheduleFrom = z.string().refine((v) => v === SCHEDULE_BASE || isDateKey(v), 'data inválida');
+
 const daySchema = z.object({
   expected: z.number().int().min(0).max(1440),
   break: z.number().int().min(0).max(1440),
@@ -44,6 +48,9 @@ router.put('/', (req, res) => {
     notify_end_lead_minutes: z.number().int().min(0).max(120).optional(),
     notify_break_done: liga.optional(),
     schedule: z.record(z.string(), daySchema),
+    // A partir de quando `schedule` vale. Ausente = a versão que vale hoje
+    // (clientes antigos, que reenviam o objeto inteiro sem esse campo).
+    schedule_from: scheduleFrom.optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'dados inválidos' });
@@ -54,27 +61,53 @@ router.put('/', (req, res) => {
   const atual = getSettings(req.user.id);
   const manter = (v, antes) => (v === undefined ? (antes ? 1 : 0) : v);
 
-  db.prepare(
-    `INSERT INTO settings (user_id, tolerance_minutes, timezone, week_start, min_break_minutes,
-                           predict_min_break, notify_end_of_day, notify_end_lead_minutes,
-                           notify_break_done, schedule)
-     VALUES (@uid, @tol, @tz, @ws, @minb, @predb, @nEnd, @nLead, @nBreak, @sch)
-     ON CONFLICT(user_id) DO UPDATE SET
-       tolerance_minutes = @tol, timezone = @tz, week_start = @ws,
-       min_break_minutes = @minb, predict_min_break = @predb, notify_end_of_day = @nEnd,
-       notify_end_lead_minutes = @nLead, notify_break_done = @nBreak, schedule = @sch`
-  ).run({
-    uid: req.user.id,
-    tol: tolerance_minutes,
-    tz: timezone,
-    ws: week_start,
-    minb: minBreak,
-    predb: manter(parsed.data.predict_min_break, atual.predict_min_break),
-    nEnd: manter(parsed.data.notify_end_of_day, atual.notify_end_of_day),
-    nLead: parsed.data.notify_end_lead_minutes ?? atual.notify_end_lead_minutes,
-    nBreak: manter(parsed.data.notify_break_done, atual.notify_break_done),
-    sch: JSON.stringify(schedule),
+  // A jornada "desde o início" mora em settings.schedule; qualquer outra data é
+  // uma mudança em schedule_versions, e os dias antes dela ficam como estavam.
+  const from = parsed.data.schedule_from ?? atual.schedule_from;
+  const base = from === SCHEDULE_BASE ? schedule : atual.schedules[0].schedule;
+
+  const gravar = db.transaction(() => {
+    db.prepare(
+      `INSERT INTO settings (user_id, tolerance_minutes, timezone, week_start, min_break_minutes,
+                             predict_min_break, notify_end_of_day, notify_end_lead_minutes,
+                             notify_break_done, schedule)
+       VALUES (@uid, @tol, @tz, @ws, @minb, @predb, @nEnd, @nLead, @nBreak, @sch)
+       ON CONFLICT(user_id) DO UPDATE SET
+         tolerance_minutes = @tol, timezone = @tz, week_start = @ws,
+         min_break_minutes = @minb, predict_min_break = @predb, notify_end_of_day = @nEnd,
+         notify_end_lead_minutes = @nLead, notify_break_done = @nBreak, schedule = @sch`
+    ).run({
+      uid: req.user.id,
+      tol: tolerance_minutes,
+      tz: timezone,
+      ws: week_start,
+      minb: minBreak,
+      predb: manter(parsed.data.predict_min_break, atual.predict_min_break),
+      nEnd: manter(parsed.data.notify_end_of_day, atual.notify_end_of_day),
+      nLead: parsed.data.notify_end_lead_minutes ?? atual.notify_end_lead_minutes,
+      nBreak: manter(parsed.data.notify_break_done, atual.notify_break_done),
+      sch: JSON.stringify(base),
+    });
+    if (from !== SCHEDULE_BASE) {
+      db.prepare(
+        `INSERT INTO schedule_versions (user_id, effective_from, schedule) VALUES (?, ?, ?)
+         ON CONFLICT(user_id, effective_from) DO UPDATE SET schedule = excluded.schedule`
+      ).run(req.user.id, from, JSON.stringify(schedule));
+    }
   });
+  gravar();
+  res.json(getSettings(req.user.id));
+});
+
+/** Desfaz uma mudança de jornada: os dias dela voltam a seguir a anterior. */
+router.delete('/schedules/:from', (req, res) => {
+  const { from } = req.params;
+  if (from === SCHEDULE_BASE) return res.status(400).json({ error: 'a jornada inicial não pode ser removida' });
+  if (!isDateKey(from)) return res.status(400).json({ error: 'data inválida' });
+  const info = db
+    .prepare('DELETE FROM schedule_versions WHERE user_id = ? AND effective_from = ?')
+    .run(req.user.id, from);
+  if (info.changes === 0) return res.status(404).json({ error: 'não encontrado' });
   res.json(getSettings(req.user.id));
 });
 

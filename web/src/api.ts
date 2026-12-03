@@ -127,6 +127,10 @@ export type TodayResponse = {
 };
 
 export type DayConfig = { expected: number; break: number };
+/** Marcador da jornada "desde o início" (`SCHEDULE_BASE` no servidor). */
+export const SCHEDULE_BASE = '0000-01-01';
+/** Uma versão da jornada: vale de `effective_from` até a próxima começar. */
+export type ScheduleVersion = { effective_from: string; schedule: Record<string, DayConfig> };
 export type Settings = {
   tolerance_minutes: number;
   timezone: string;
@@ -140,7 +144,12 @@ export type Settings = {
   /** Minutos de antecedência do aviso de fim de jornada; 0 = na hora. */
   notify_end_lead_minutes: number;
   notify_break_done: 0 | 1;
+  /** Jornada semanal que vale em `schedule_from` (no GET, a de hoje). */
   schedule: Record<string, DayConfig>;
+  /** Início da versão em `schedule`; no PUT, diz qual versão está sendo gravada. */
+  schedule_from: string;
+  /** Histórico da jornada em ordem de data; a primeira é SCHEDULE_BASE. */
+  schedules: ScheduleVersion[];
 };
 
 export type WeekReport = {
