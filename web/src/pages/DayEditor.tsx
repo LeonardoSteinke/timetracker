@@ -109,6 +109,13 @@ export default function DayEditor() {
         </div>
       </section>
 
+      {day.scheduleStart != null && (
+        <p className="muted small schedule-start-note">
+          <span className="tag schedule-start">nova jornada</span> A partir deste dia a jornada passa a
+          prever {fmtMin(day.scheduleStart)} nas {WEEKDAYS_LONG[day.weekday].toLowerCase()}s.
+        </p>
+      )}
+
       {error && <div className="error">{error}</div>}
 
       <section className="card">

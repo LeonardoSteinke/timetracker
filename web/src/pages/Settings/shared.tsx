@@ -14,19 +14,19 @@ export function useSettings() {
     api.get<TSettings>('/api/settings').then(setS).catch((e) => setError((e as Error).message));
   }, []);
 
-  /** Grava o objeto inteiro; devolve se deu certo. */
-  async function save(): Promise<boolean> {
-    if (!s) return false;
+  /** Grava o objeto inteiro; devolve o que o servidor salvou, ou null se falhou. */
+  async function save(): Promise<TSettings | null> {
+    if (!s) return null;
     setError('');
     try {
       const novo = await api.put<TSettings>('/api/settings', s);
       setS(novo);
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
-      return true;
+      return novo;
     } catch (e) {
       setError((e as Error).message);
-      return false;
+      return null;
     }
   }
 
@@ -34,11 +34,15 @@ export function useSettings() {
 }
 
 /** Cabeçalho padrão das sub-páginas de Ajustes, com botão de voltar ao menu. */
-export function SettingsHeader({ title }: { title: string }) {
+export function SettingsHeader({ title, canLeave }: { title: string; canLeave?: () => boolean }) {
   const navigate = useNavigate();
   return (
     <header className="page-header detail-header">
-      <button className="back-button" onClick={() => navigate('/config')} aria-label="Voltar para ajustes">
+      <button
+        className="back-button"
+        onClick={() => (!canLeave || canLeave()) && navigate('/config')}
+        aria-label="Voltar para ajustes"
+      >
         <span aria-hidden="true">←</span> Ajustes
       </button>
       <h2>{title}</h2>
@@ -51,19 +55,53 @@ export function SaveBar({
   error,
   saved,
   onSave,
+  dirty,
 }: {
   error: string;
   saved: boolean;
   onSave: () => void;
+  /** Há alteração não salva: a barra gruda no rodapé e avisa. */
+  dirty?: boolean;
 }) {
   return (
-    <>
+    <div className={`save-bar${dirty ? ' is-dirty' : ''}`}>
       {error && <div className="error">{error}</div>}
+      {dirty && <div className="unsaved-note">Alterações não salvas</div>}
       <button className="btn-primary" onClick={onSave}>
         {saved ? '✓ Salvo' : 'Salvar configurações'}
       </button>
-    </>
+    </div>
   );
+}
+
+/**
+ * Enquanto `dirty`, pede confirmação antes de sair da página: fechar/recarregar
+ * (beforeunload) e qualquer link interno, como o menu inferior. O BrowserRouter
+ * não tem bloqueio de navegação, então os cliques em <a> são interceptados.
+ */
+export function useLeaveGuard(dirty: boolean, mensagem: string) {
+  useEffect(() => {
+    if (!dirty) return;
+    const antesDeSair = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const clique = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.('a[href]');
+      if (!link || link.getAttribute('target') === '_blank') return;
+      if (!confirm(mensagem)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', antesDeSair);
+    document.addEventListener('click', clique, true);
+    return () => {
+      window.removeEventListener('beforeunload', antesDeSair);
+      document.removeEventListener('click', clique, true);
+    };
+  }, [dirty, mensagem]);
+  return () => !dirty || confirm(mensagem);
 }
 
 export function CenterSpinner() {

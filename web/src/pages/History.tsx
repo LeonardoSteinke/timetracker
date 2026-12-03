@@ -298,6 +298,9 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
               <Link key={key} to={`/dia/${key}`} className={cls}>
                 <span className="cal-num">{d.date()}</span>
                 <span className="cal-bal">{vazio ? '' : fmtSigned(day!.balance)}</span>
+                {day?.scheduleStart != null && (
+                  <span className="cal-sched" title={`Nova jornada: ${fmtMin(day.scheduleStart)} previstas`} />
+                )}
                 {day?.override && <span className="cal-flag" title={OVERRIDE_LABEL[day.override.kind]} />}
                 {day?.open && <span className="live-dot" />}
               </Link>
@@ -323,6 +326,11 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
             <span>
               <i className="sw flag" /> exceção
             </span>
+            {monthDays.some((d) => d.scheduleStart != null) && (
+              <span>
+                <i className="sw sched" /> nova jornada
+              </span>
+            )}
           </div>
           <PeriodOverride defaultFrom={today} onDone={() => { load(); onBalanceChanged(); }} />
           <a className="btn-secondary export-btn" href={`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`}>

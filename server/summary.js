@@ -121,6 +121,8 @@ export function rangeSummaries(userId, fromKey, toKey, settings, nowIso) {
   const overrides = overridesInRange(userId, fromKey, toKey);
   const todayKey = localDateKey(nowIso, settings.timezone);
   const win = activeWindow(userId, settings, nowIso);
+  // dias em que uma jornada nova começa, para a tela poder marcar a troca
+  const inicios = new Set((settings.schedules || []).slice(1).map((v) => v.effective_from));
   const days = [];
   for (let key = fromKey; key <= toKey; key = addDays(key, 1)) {
     const punches = byDay.get(key) || [];
@@ -146,6 +148,8 @@ export function rangeSummaries(userId, fromKey, toKey, settings, nowIso) {
       open: c.open,
       state: c.state,
       override,
+      // previsto pela jornada nova que começa neste dia (null = não começa nenhuma)
+      scheduleStart: inicios.has(key) ? scheduledFor(key, settings) : null,
       punches,
     });
   }

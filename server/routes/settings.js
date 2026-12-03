@@ -2,14 +2,25 @@ import express from 'express';
 import { z } from 'zod';
 import db, { DEFAULT_MIN_BREAK, SCHEDULE_BASE } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { getSettings } from '../summary.js';
+import { activeWindow, getSettings } from '../summary.js';
 import { isDateKey } from '../time.js';
 
 const router = express.Router();
 router.use(requireAuth);
 
+/**
+ * Configurações e, junto, o primeiro dia que conta no banco de horas
+ * (`active_since`, null sem nenhum ponto): a tela de jornada usa para dizer
+ * quantos dias já contados uma edição vai recalcular.
+ */
+function resposta(userId) {
+  const settings = getSettings(userId);
+  const { start } = activeWindow(userId, settings, new Date().toISOString());
+  return { ...settings, active_since: start };
+}
+
 router.get('/', (req, res) => {
-  res.json(getSettings(req.user.id));
+  res.json(resposta(req.user.id));
 });
 
 /** Fuso que o Intl aceita — um valor inválido quebraria todo cálculo de data. */
@@ -96,7 +107,7 @@ router.put('/', (req, res) => {
     }
   });
   gravar();
-  res.json(getSettings(req.user.id));
+  res.json(resposta(req.user.id));
 });
 
 /** Desfaz uma mudança de jornada: os dias dela voltam a seguir a anterior. */
@@ -108,7 +119,7 @@ router.delete('/schedules/:from', (req, res) => {
     .prepare('DELETE FROM schedule_versions WHERE user_id = ? AND effective_from = ?')
     .run(req.user.id, from);
   if (info.changes === 0) return res.status(404).json({ error: 'não encontrado' });
-  res.json(getSettings(req.user.id));
+  res.json(resposta(req.user.id));
 });
 
 export default router;

@@ -66,6 +66,11 @@ export default function Week() {
                   {WEEKDAYS[d.weekday]} {fmtDataCurta(d.date)}
                   {d.open && <span className="live-dot" title="em andamento" />}
                   {d.override && <span className="tag">{OVERRIDE_LABEL[d.override.kind]}</span>}
+                  {d.scheduleStart != null && (
+                    <span className="tag schedule-start" title="Uma jornada nova começa neste dia">
+                      nova jornada
+                    </span>
+                  )}
                 </span>
                 <span className={`wd-balance ${d.balance >= 0 ? 'pos' : 'neg'}`}>
                   {d.expectedMinutes > 0 || d.workedMinutes > 0 ? fmtSigned(d.balance) : '—'}

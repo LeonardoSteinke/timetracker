@@ -147,6 +147,7 @@ test('mudança de jornada só vale a partir da data e não mexe no histórico', 
 
   const dias = rangeSummaries(userId, '2026-12-14', '2026-12-18', settings, agora);
   assert.deepEqual(dias.map((d) => d.expectedMinutes), [528, 528, 504, 504, 480]);
+  assert.deepEqual(dias.map((d) => d.scheduleStart), [null, null, 504, null, 480]);
   assert.equal(totalBalance(userId, settings, agora).totalBalance, 2 * -48 + 2 * -24 + 0);
 });
 

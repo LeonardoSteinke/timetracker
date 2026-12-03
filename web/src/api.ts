@@ -110,6 +110,8 @@ export type DaySummary = {
   open: boolean;
   state: 'off' | 'working';
   override: DayOverride | null;
+  /** Previsto da jornada nova que começa neste dia; null se nenhuma começa. */
+  scheduleStart?: number | null;
   punches: Punch[];
 };
 
@@ -150,6 +152,8 @@ export type Settings = {
   schedule_from: string;
   /** Histórico da jornada em ordem de data; a primeira é SCHEDULE_BASE. */
   schedules: ScheduleVersion[];
+  /** Primeiro dia que conta no banco de horas (null = sem pontos). Só leitura. */
+  active_since?: string | null;
 };
 
 export type WeekReport = {
