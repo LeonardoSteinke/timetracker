@@ -5,6 +5,15 @@
  */
 
 :root {
+  /* tinta fixa de sombras e brilhos: não acompanham o tema de propósito */
+  --shadow-ink: rgb(23 33 29);
+  --ui-clock-glow: #fff;
+  --on-strong: #fff; /* texto sobre fundo saturado (botão vermelho etc.) */
+  --backdrop: rgba(15, 23, 42, 0.55);
+  --clock-off-bg: var(--surface);
+  --card-pos: #dcfce7; /* saldo no cartão do relógio (ver base.css) */
+  --card-neg: #ffe4e6;
+
   --indigo: #335c4c;
   --indigo-600: #24473b;
   --green: #267a50;
@@ -52,12 +61,6 @@ body {
 }
 
 /* ─── Visual system: Tempo / instrument panel ───────────────────────────── */
-body {
-  background-image:
-    linear-gradient(rgba(23, 33, 29, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 33, 29, 0.025) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
 button,
 a,
 input,
@@ -88,7 +91,7 @@ select:focus-visible {
 .eyebrow,
 .brand-kicker {
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: var(--fs-label);
   font-weight: 750;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -105,8 +108,8 @@ select:focus-visible {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid var(--border);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  box-shadow: 0 -10px 30px rgba(23, 33, 29, 0.08);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -10px 30px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -115,9 +118,9 @@ select:focus-visible {
 }
 .nav-item {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   gap: 2px;
-  font-size: 0.66rem;
+  font-size: var(--fs-label);
   font-weight: 600;
 }
 .nav-item::before {
@@ -148,7 +151,7 @@ select:focus-visible {
 .total-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow);
 }
 .card {
@@ -156,13 +159,13 @@ select:focus-visible {
 }
 .card-title-row h3,
 .card h3 {
-  font-size: 0.92rem;
+  font-size: var(--fs-md);
   letter-spacing: -0.015em;
 }
 .badge,
 .tag,
 .pending-tag {
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   letter-spacing: 0.02em;
 }
 .badge {
@@ -178,10 +181,9 @@ select:focus-visible {
   background: var(--text);
   color: var(--surface);
   border: 1px solid color-mix(in srgb, var(--text) 85%, white);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 30px 22px 22px;
   text-align: left;
-  box-shadow: 0 20px 50px rgba(23, 33, 29, 0.2);
 }
 .clock-card::after {
   content: '';
@@ -190,9 +192,9 @@ select:focus-visible {
   height: 220px;
   right: -105px;
   top: -105px;
-  border: 1px solid rgba(255,255,255,.1);
+  border: 1px solid color-mix(in srgb, var(--ui-clock-glow) 10%, transparent);
   border-radius: 50%;
-  box-shadow: 0 0 0 26px rgba(255,255,255,.025), 0 0 0 52px rgba(255,255,255,.018);
+  box-shadow: 0 0 0 26px color-mix(in srgb, var(--ui-clock-glow) 2.5%, transparent), 0 0 0 52px color-mix(in srgb, var(--ui-clock-glow) 1.8%, transparent);
   z-index: -1;
 }
 .clock-card.state-off {
@@ -230,7 +232,7 @@ select:focus-visible {
   background: transparent;
   padding: 0;
   border-radius: 0;
-  font-size: 0.68rem;
+  font-size: var(--fs-label);
   letter-spacing: .12em;
   text-transform: uppercase;
   margin-bottom: 16px;
@@ -266,7 +268,7 @@ select:focus-visible {
 }
 .clock-caption {
   margin-top: 10px;
-  font-size: 0.72rem;
+  font-size: var(--fs-label);
   letter-spacing: .08em;
   text-transform: uppercase;
   opacity: .58;
@@ -283,13 +285,13 @@ select:focus-visible {
   padding: 0 12px;
 }
 .mini-stats > div:first-child { padding-left: 0; }
-.mini-stats > div + div { border-left: 1px solid rgba(255,255,255,.14); }
+.mini-stats > div + div { border-left: 1px solid color-mix(in srgb, var(--ui-clock-glow) 14%, transparent); }
 .state-off .mini-stats > div + div { border-left-color: var(--border); }
 .mini-value {
   font-size: clamp(.98rem, 4.2vw, 1.18rem);
 }
 .mini-label {
-  font-size: .58rem;
+  font-size: var(--fs-label);
   letter-spacing: .08em;
 }
 .actions {
@@ -300,18 +302,18 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   border: 1px solid var(--text);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 17px 18px;
   color: var(--accent-ink);
   background: var(--accent);
   box-shadow: 5px 5px 0 var(--text);
-  font-size: 1rem;
+  font-size: var(--fs-base);
   letter-spacing: -.01em;
 }
 .btn-big:hover { filter: brightness(.98); transform: translate(-1px, -1px); box-shadow: 7px 7px 0 var(--text); }
 .btn-big:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--text); }
-.btn-out { background: var(--red); color: #fff; }
-.action-symbol { font-family: ui-monospace, monospace; font-size: 1.25rem; font-weight: 400; }
+.btn-out { background: var(--red); color: var(--on-strong); }
+.action-symbol { font-family: ui-monospace, monospace; font-size: var(--fs-lg); font-weight: 400; }
 
 /* Lists and reports use rhythm and rules instead of repeated floating boxes. */
 .punch-row {
@@ -331,7 +333,7 @@ select:focus-visible {
   text-underline-offset: 4px;
 }
 .week-day {
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 15px 16px;
   box-shadow: none;
   transition: transform .16s, border-color .16s, background .16s;
@@ -350,7 +352,7 @@ select:focus-visible {
 }
 .total-card {
   align-items: flex-start;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 22px;
   border-left: 5px solid var(--accent);
 }
@@ -365,7 +367,7 @@ select:focus-visible {
 .add-punch input,
 .hm-input input,
 .inline-field input {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   border-bottom-color: var(--muted);
   background: color-mix(in srgb, var(--surface-2) 72%, transparent);
@@ -381,7 +383,7 @@ select:focus-visible {
 }
 .btn-primary,
 .btn-secondary {
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   font-weight: 700;
 }
 .btn-primary {
@@ -436,7 +438,7 @@ select:focus-visible {
   max-width: 430px;
   background: var(--surface);
   border: 1px solid var(--text);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 30px;
   box-shadow: 9px 9px 0 var(--accent), 10px 10px 0 var(--text);
   gap: 22px;
@@ -462,31 +464,25 @@ select:focus-visible {
 .brand-hand-hour { height: 15px; transform: rotate(42deg); }
 .brand-hand-minute { height: 21px; transform: rotate(128deg); background: var(--red); }
 .brand-center { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); border: 1px solid var(--text); left: 23px; top: 23px; }
-.brand h1 { font-size: 2rem; letter-spacing: -.065em; }
+.brand h1 { font-size: var(--fs-3xl); letter-spacing: -.065em; }
 .brand h1 span { font-weight: 400; color: var(--muted); }
 .brand p { margin: 0; max-width: 300px; line-height: 1.45; }
-.segmented { border-radius: 6px; padding: 3px; }
-.segmented button { border-radius: 4px; }
+.segmented { border-radius: var(--radius-sm); padding: 3px; }
+.segmented button { border-radius: var(--radius-xs); }
 .segmented button.active { color: var(--text); box-shadow: none; border: 1px solid var(--border); }
 
 .modal-backdrop { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.modal { border-radius: 10px; border: 1px solid var(--text); box-shadow: 8px 8px 0 var(--accent); }
+.modal { border-radius: var(--radius-md); border: 1px solid var(--text); box-shadow: 8px 8px 0 var(--accent); }
 .sync-status {
-  border-radius: 0 0 8px 8px;
-  font-size: .68rem;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  font-size: var(--fs-label);
   letter-spacing: .025em;
 }
 
 @media (prefers-color-scheme: dark) {
-  body {
-    background-image:
-      linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
-  }
-  .clock-card { background: #080d0b; color: #f4f3eb; }
-  .clock-card.state-off { background: var(--surface); color: var(--text); }
-  .btn-big { border-color: #080d0b; box-shadow: 5px 5px 0 #080d0b; }
   .login-card { border-color: var(--border); }
+  /* contorno do botão grande na cor do relógio escuro (#080d0b) */
+  html[data-theme='tempo'] .btn-big { border-color: var(--ui-clock-bg); }
 }
 
 /* Desktop: persistent side rail and a wider, calmer canvas. */
@@ -517,7 +513,7 @@ select:focus-visible {
     align-items: center;
     gap: 1px;
     padding: 8px 0 24px;
-    font-size: .66rem;
+    font-size: var(--fs-label);
     font-weight: 750;
     letter-spacing: .1em;
     text-transform: uppercase;
@@ -564,7 +560,7 @@ select:focus-visible {
   .big-clock { font-size: 2.65rem; }
   .clock-face { width: 38px; height: 38px; }
   .mini-label { letter-spacing: .03em; }
-  .nav-label { font-size: .6rem; }
+  .nav-label { font-size: var(--fs-label); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -579,7 +575,7 @@ select:focus-visible {
   min-width: 0;
   padding: 11px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   text-align: left;
@@ -625,77 +621,57 @@ html[data-theme='terminal'] {
   --green-bg:#d5efdc; --red-bg:#f5dadd; --accent:#176b37; --accent-ink:#f8fff9;
   --shadow:0 0 0 1px rgba(23,107,55,.1);
 }
-html[data-theme='terminal'] body { font-family: ui-monospace,'SFMono-Regular',Consolas,monospace; background-image: repeating-linear-gradient(0deg,rgba(23,107,55,.035) 0 1px,transparent 1px 4px); }
-html[data-theme='terminal'] .card,
-html[data-theme='terminal'] .week-day,
-html[data-theme='terminal'] .total-card,
-html[data-theme='terminal'] .clock-card,
-html[data-theme='terminal'] .login-card,
-html[data-theme='terminal'] .modal { border-radius:0; box-shadow:none; }
-html[data-theme='terminal'] .clock-card { background:#e2f1e5; border:1px solid var(--green); color:var(--text); }
-html[data-theme='terminal'] .clock-card::after { border-radius:0; background:linear-gradient(90deg,transparent 49.5%,rgba(23,107,55,.08) 50%,transparent 50.5%); }
-html[data-theme='terminal'] .btn-big { border-radius:0; background:transparent; color:var(--green); border:1px solid var(--green); box-shadow:4px 4px 0 #1d5c35; text-transform:uppercase; }
-html[data-theme='terminal'] .btn-out { color:var(--red); border-color:var(--red); }
-html[data-theme='terminal'] .bottom-nav,
-html[data-theme='terminal'] .nav-item,
-html[data-theme='terminal'] .settings-menu-icon,
-html[data-theme='terminal'] input,
-html[data-theme='terminal'] select,
-html[data-theme='terminal'] button { border-radius:0; }
-html[data-theme='terminal'] .eyebrow,
-html[data-theme='terminal'] .mini-label { font-family:inherit; }
-
 /* ─── Editorial: printed time sheet, expressive but highly legible ──────── */
 html[data-theme='editorial'] {
   --bg:#f2eadc; --surface:#fffaf0; --surface-2:#e5dac7; --text:#171717; --muted:#675f54;
   --border:#171717; --indigo:#2563a8; --indigo-600:#194b82; --green:#287a52; --red:#d43d2f;
   --green-bg:#d9eadc; --red-bg:#f3d5ce; --amber:#c77819; --accent:#efc849; --accent-ink:#171717;
   --shadow:5px 5px 0 #171717;
+  --on-strong:#fff; /* texto sobre fundo saturado (botão grande vermelho) */
 }
-html[data-theme='editorial'] body { font-family:Georgia,'Times New Roman',serif; background-image:radial-gradient(rgba(23,23,23,.08) .55px,transparent .55px); background-size:5px 5px; }
-html[data-theme='editorial'] .page-header h2,
-html[data-theme='editorial'] .hello,
-html[data-theme='editorial'] .brand h1 { font-family:Georgia,'Times New Roman',serif; font-style:italic; font-weight:700; }
-html[data-theme='editorial'] .eyebrow,
-html[data-theme='editorial'] .mini-label,
-html[data-theme='editorial'] .nav-item { font-family:Arial,sans-serif; }
-html[data-theme='editorial'] .card,
-html[data-theme='editorial'] .week-day,
-html[data-theme='editorial'] .total-card,
-html[data-theme='editorial'] .clock-card,
-html[data-theme='editorial'] .login-card,
-html[data-theme='editorial'] .modal { border:2px solid var(--text); border-radius:0; box-shadow:var(--shadow); }
-html[data-theme='editorial'] .clock-card { background:var(--indigo); color:#fffaf0; }
-html[data-theme='editorial'] .clock-card::after { border-radius:0; transform:rotate(15deg); border-color:rgba(255,255,255,.3); }
-html[data-theme='editorial'] .btn-big { border-radius:0; background:var(--red); color:#fff; box-shadow:5px 5px 0 var(--text); text-transform:uppercase; }
-html[data-theme='editorial'] .bottom-nav,
-html[data-theme='editorial'] .settings-menu-icon,
-html[data-theme='editorial'] input,
-html[data-theme='editorial'] select,
-html[data-theme='editorial'] button { border-radius:0; }
-html[data-theme='editorial'] .week-day.today { box-shadow:5px 5px 0 var(--red); }
-
 /* ─── Nocturno: deep glass and restrained electric highlights ───────────── */
 html[data-theme='nocturno'] {
   --bg:#eceeff; --surface:#fafaff; --surface-2:#e0e3fa; --text:#20213f; --muted:#6b6e91;
   --border:#c7c9ea; --indigo:#6655cc; --indigo-600:#4b3ca7; --green:#168c77; --red:#d94c82;
   --green-bg:#d7f0e9; --red-bg:#f6dce7; --amber:#b47517; --accent:#7564dc; --accent-ink:#fff;
   --shadow:0 18px 45px rgba(71,65,145,.16);
+  /* botão grande: gradiente de entrada e de saída (iguais no claro e no escuro) */
+  --ui-big-in:linear-gradient(110deg,#a99bff,#68d9c0);
+  --ui-big-out:linear-gradient(110deg,#ff7eaa,#a99bff);
 }
-html[data-theme='nocturno'] body { font-family:'Avenir Next','Segoe UI Variable','Segoe UI',sans-serif; background-image:radial-gradient(circle at 20% 0%,rgba(94,69,220,.13),transparent 34%),radial-gradient(circle at 90% 80%,rgba(17,178,161,.09),transparent 30%); background-attachment:fixed; }
-html[data-theme='nocturno'] .card,
-html[data-theme='nocturno'] .week-day,
-html[data-theme='nocturno'] .total-card,
-html[data-theme='nocturno'] .login-card,
-html[data-theme='nocturno'] .modal { background:rgba(250,250,255,.78); border-color:rgba(102,85,204,.22); border-radius:18px; backdrop-filter:blur(18px); box-shadow:inset 0 1px rgba(255,255,255,.7),var(--shadow); }
-html[data-theme='nocturno'] .clock-card { background:linear-gradient(145deg,#7466d8,#5a4bbc 58%,#1f6a6a); color:#fff; border-color:#6557bf; border-radius:22px; box-shadow:0 24px 60px rgba(83,67,184,.24); }
-html[data-theme='nocturno'] .btn-big { background:linear-gradient(110deg,#a99bff,#68d9c0); border:0; border-radius:16px; box-shadow:0 12px 30px rgba(113,93,235,.28); }
-html[data-theme='nocturno'] .btn-out { background:linear-gradient(110deg,#ff7eaa,#a99bff); }
-html[data-theme='nocturno'] .bottom-nav { background:rgba(250,250,255,.88); border-color:rgba(102,85,204,.2); }
-html[data-theme='nocturno'] .nav-item.active { background:rgba(102,85,204,.12); color:#5142b4; }
-html[data-theme='nocturno'] input,
-html[data-theme='nocturno'] select,
-html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
+/* ─── Caráter de cada tema ───────────────────────────────────────────────────
+   O que os tokens do contrato v2 (mais abaixo) não cobrem: tipografia de
+   rótulos, cantos retos, o botão vazado do Terminal, o enfeite do relógio.
+   Regra de tema aqui só usa variável de cor — cor fixa num componente é o que
+   deixava texto ilegível quando o fundo do tema mudava. */
+html[data-theme='terminal'] .eyebrow,
+html[data-theme='terminal'] .mini-label { font-family: inherit; }
+html[data-theme='terminal'] button,
+html[data-theme='terminal'] input,
+html[data-theme='terminal'] select,
+html[data-theme='terminal'] .clock-card::after { border-radius: 0; }
+html[data-theme='terminal'] .clock-card::after {
+  background: linear-gradient(90deg, transparent 49.5%, color-mix(in srgb, var(--indigo) 8%, transparent) 50%, transparent 50.5%);
+}
+html[data-theme='terminal'] .btn-big { background: transparent; color: var(--green); border: 1px solid var(--green); text-transform: uppercase; }
+html[data-theme='terminal'] .btn-out { color: var(--red); border-color: var(--red); }
+
+html[data-theme='editorial'] .page-header h2,
+html[data-theme='editorial'] .hello,
+html[data-theme='editorial'] .brand h1 { font-weight: 700; }
+html[data-theme='editorial'] .eyebrow,
+html[data-theme='editorial'] .mini-label,
+html[data-theme='editorial'] .nav-item { font-family: Arial, sans-serif; }
+html[data-theme='editorial'] button,
+html[data-theme='editorial'] input,
+html[data-theme='editorial'] select,
+html[data-theme='editorial'] .clock-card::after { border-radius: 0; }
+html[data-theme='editorial'] .clock-card::after { transform: rotate(15deg); border-color: color-mix(in srgb, var(--ui-clock-color) 30%, transparent); }
+html[data-theme='editorial'] .btn-big { background: var(--red); color: var(--on-strong); text-transform: uppercase; }
+html[data-theme='editorial'] .week-day.today { box-shadow: 5px 5px 0 var(--red); }
+
+html[data-theme='nocturno'] .btn-big { background: var(--ui-big-in); border: 0; }
+html[data-theme='nocturno'] .btn-out { background: var(--ui-big-out); }
 
 /* Every identity follows the device appearance; no theme is dark-only. */
 @media (prefers-color-scheme: dark) {
@@ -705,36 +681,19 @@ html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
     --green-bg:#102d1b; --red-bg:#351817; --accent:#74ff9f; --accent-ink:#041008;
     --shadow:0 0 0 1px rgba(116,255,159,.08);
   }
-  html[data-theme='terminal'] body { background-image:repeating-linear-gradient(0deg,rgba(116,255,159,.018) 0 1px,transparent 1px 4px); }
-  html[data-theme='terminal'] .clock-card { background:#020805; color:var(--text); }
-  html[data-theme='terminal'] .clock-card::after { background:linear-gradient(90deg,transparent 49.5%,rgba(116,255,159,.08) 50%,transparent 50.5%); }
-
   html[data-theme='editorial'] {
     --bg:#181410; --surface:#231e18; --surface-2:#302820; --text:#f3e8d4; --muted:#b5a792;
     --border:#e7d8bf; --indigo:#73a9df; --indigo-600:#4f82ba; --green:#70bc8a; --red:#f06a55;
     --green-bg:#223c2a; --red-bg:#472620; --amber:#efb04e; --accent:#efc849; --accent-ink:#171717;
     --shadow:5px 5px 0 #e7d8bf;
+    --on-strong:#fff8e9;
   }
-  html[data-theme='editorial'] body { background-image:radial-gradient(rgba(243,232,212,.09) .55px,transparent .55px); }
-  html[data-theme='editorial'] .clock-card { background:#245f99; color:#fff8e9; }
-  html[data-theme='editorial'] .btn-big { color:#fff8e9; box-shadow:5px 5px 0 #e7d8bf; }
-
   html[data-theme='nocturno'] {
     --bg:#070816; --surface:#111329; --surface-2:#191c39; --text:#f2f0ff; --muted:#999ab8;
     --border:#30335b; --indigo:#a99bff; --indigo-600:#7768dc; --green:#5fe1ba; --red:#ff7eaa;
     --green-bg:#14362e; --red-bg:#3b1b2b; --amber:#ffc66d; --accent:#a99bff; --accent-ink:#090b1a;
     --shadow:0 18px 50px rgba(0,0,0,.38);
   }
-  html[data-theme='nocturno'] body { background-image:radial-gradient(circle at 20% 0%,rgba(94,69,220,.16),transparent 34%),radial-gradient(circle at 90% 80%,rgba(17,178,161,.1),transparent 30%); }
-  html[data-theme='nocturno'] .card,
-  html[data-theme='nocturno'] .week-day,
-  html[data-theme='nocturno'] .total-card,
-  html[data-theme='nocturno'] .login-card,
-  html[data-theme='nocturno'] .modal { background:rgba(17,19,41,.78); border-color:rgba(169,155,255,.24); box-shadow:inset 0 1px rgba(255,255,255,.06),var(--shadow); }
-  html[data-theme='nocturno'] .clock-card { background:linear-gradient(145deg,#242057,#111329 58%,#0c1f26); color:#f2f0ff; border-color:#4a4388; box-shadow:0 24px 60px rgba(53,40,144,.3); }
-  html[data-theme='nocturno'] .bottom-nav { background:rgba(17,19,41,.88); border-color:rgba(169,155,255,.2); }
-  html[data-theme='nocturno'] .nav-item.active { background:rgba(169,155,255,.14); color:#d8d2ff; }
-
   .theme-preview-original .theme-preview { background:#131c31; color:#9d96ff; border-color:#26324a; box-shadow:0 5px 12px rgba(0,0,0,.35); }
   .theme-preview-tempo .theme-preview { background:#111714; color:#c9e85c; border-color:#354039; }
   .theme-preview-terminal .theme-preview { background:#07120c; color:#59ff91; border-color:#216b3b; }
@@ -767,7 +726,7 @@ html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
   left: 50%;
   bottom: 50%;
   width: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: currentColor;
   transform-origin: 50% 100%;
 }
@@ -798,15 +757,15 @@ html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
   margin: -6px 0 1px -10px;
   padding: 7px 10px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: .78rem;
+  font-size: var(--fs-xs);
   font-weight: 720;
   letter-spacing: .02em;
 }
-.back-button span { font-size: 1.05rem; transition: transform .15s ease; }
+.back-button span { font-size: var(--fs-base); transition: transform .15s ease; }
 .back-button:hover { color: var(--text); background: var(--surface-2); }
 .back-button:hover span { transform: translateX(-2px); }
 
@@ -817,11 +776,11 @@ html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
   gap: 20px;
   padding: 18px 20px;
   border: 1px solid color-mix(in srgb, var(--red) 28%, var(--border));
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--red-bg) 36%, var(--surface));
 }
 .account-actions > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.account-actions strong { font-size: .88rem; }
+.account-actions strong { font-size: var(--fs-sm); }
 .logout-button {
   display: inline-flex;
   align-items: center;
@@ -830,15 +789,15 @@ html[data-theme='nocturno'] .settings-menu-icon { border-radius:12px; }
   min-height: 44px;
   padding: 10px 15px;
   border: 1px solid color-mix(in srgb, var(--red) 58%, var(--border));
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--red);
   font: inherit;
-  font-size: .82rem;
+  font-size: var(--fs-sm);
   font-weight: 750;
   white-space: nowrap;
 }
-.logout-button:hover { background: var(--red); color: #fff; }
+.logout-button:hover { background: var(--red); color: var(--on-strong); }
 .logout-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .login-screen {
@@ -958,13 +917,13 @@ html:not([data-theme='original']) input,
 html:not([data-theme='original']) select { border-radius:var(--ui-control-radius); background:var(--ui-field-bg); }
 html:not([data-theme='original']) button { font-family:var(--ui-font); }
 html:not([data-theme='original']) .segmented { border-radius:var(--ui-control-radius); }
-html:not([data-theme='original']) .segmented button { border-radius:max(1px,calc(var(--ui-control-radius) - 3px)); }
+html:not([data-theme='original']) .segmented button { border-radius:max(1px,calc(var(--ui-control-radius) - var(--radius-xs))); }
 html:not([data-theme='original']) .login-screen::before { display:none; }
 html:not([data-theme='original']) .login-card { padding:32px; gap:22px; }
 html:not([data-theme='original']) .login-context { width:min(34vw,400px); }
-html:not([data-theme='original']) .login-context > span { color:var(--muted); font-size:.68rem; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
+html:not([data-theme='original']) .login-context > span { color:var(--muted); font-size: var(--fs-label); font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
 html:not([data-theme='original']) .login-context h2 { margin:18px 0 14px; font-family:var(--ui-heading-font); font-size:clamp(2.15rem,4vw,4.4rem); font-style:var(--ui-heading-style); line-height:.98; letter-spacing:-.055em; }
-html:not([data-theme='original']) .login-context p { max-width:340px; color:var(--muted); font-size:1rem; line-height:1.55; }
+html:not([data-theme='original']) .login-context p { max-width:340px; color:var(--muted); font-size: var(--fs-base); line-height:1.55; }
 html:not([data-theme='original']) .login-context i { display:block; width:72px; height:4px; margin-top:30px; background:var(--accent); }
 html:not([data-theme='original']) .account-actions { border-radius:var(--ui-card-radius); box-shadow:none; }
 html:not([data-theme='original']) .logout-button,

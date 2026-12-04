@@ -16,6 +16,7 @@ O TimeTracker é um PWA self-hosted para registro de ponto e banco de horas. O f
   - `web/public/base.css`: componentes, layout e responsividade de todos os temas; sempre ativa. **Estilo de componente novo vai aqui, uma vez só**, usando só variáveis (`--bg`, `--text`, `--indigo`...).
   - `web/src/styles.css`: tokens e visual dos temas modernos (Tempo, Terminal, Editorial, Nocturno).
   - `web/public/original-theme.css`: tokens do tema Original e a compatibilidade com elementos que só os modernos mostram.
+  - Tamanho de fonte, canto e espaçamento usam as escalas do topo da `base.css` (`--fs-*`, `--radius-*`, `--space-*`); `--fs-label` (11,5 px) é o menor texto permitido. Tema muda cor por variável (`--on-strong`, `--shadow-ink`, `--card-pos`...), nunca com cor fixa dentro de um componente.
   `src/theme.ts` liga só uma das duas folhas de tema por vez. A base fica em `public/` porque o Vite juntaria tudo de `src/` num CSS só.
 
 O shell reserva espaço para a navegação inferior fixa. A barra considera `env(safe-area-inset-bottom)` e as páginas consideram o safe area superior. A largura útil padrão é `--maxw: 560px`; regras para 420 px e 350 px tratam celulares estreitos. Ao criar uma tela, use `.page` como raiz e não aplique uma segunda compensação para o menu inferior.
