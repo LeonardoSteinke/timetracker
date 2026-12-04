@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, DaySummary, OverrideKind, RangeReport, Settings } from '../api';
 import { fmtMin, fmtSigned, WEEKDAYS, fmtDataLonga, dayjs, OVERRIDE_LABEL } from '../util';
+import { Icon } from '../icons';
 
 const OVERRIDE_KINDS: OverrideKind[] = ['vacation', 'dayoff', 'holiday', 'sick', 'custom'];
 
@@ -104,7 +105,7 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
   if (!open) {
     return (
       <button className="btn-secondary export-btn" onClick={() => setOpen(true)}>
-        🏖 Registrar férias / folga em período
+        <Icon name="calendar" /> Registrar férias / folga em período
       </button>
     );
   }
@@ -334,7 +335,7 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
           </div>
           <PeriodOverride defaultFrom={today} onDone={() => { load(); onBalanceChanged(); }} />
           <a className="btn-secondary export-btn" href={`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`}>
-            ⤓ Exportar CSV ({month.format('MMMM')})
+            <Icon name="download" /> Exportar CSV ({month.format('MMMM')})
           </a>
         </>
       )}

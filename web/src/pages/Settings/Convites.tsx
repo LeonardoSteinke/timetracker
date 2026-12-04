@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, InvitesResponse } from '../../api';
 import { SettingsHeader } from './shared';
+import { Icon } from '../../icons';
 
 const INVITE_ESTADO: Record<string, string> = {
   pendente: 'aguardando',
@@ -88,7 +89,7 @@ export default function SettingsConvites() {
           </p>
 
           <button className="btn-secondary" onClick={gerar} disabled={busy || dados.restantes === 0}>
-            {dados.restantes > 0 ? '✉️ Gerar convite' : 'Sem convites disponíveis'}
+            {dados.restantes > 0 ? <><Icon name="mail" /> Gerar convite</> : 'Sem convites disponíveis'}
           </button>
 
           {erro && <div className="error">{erro}</div>}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, DayResponse, OverrideKind, Punch, PunchKind } from '../api';
 import { fmtMin, fmtSigned, fmtDataLonga, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
+import { Icon } from '../icons';
 
 // O tipo vem da posição do ponto no dia (entrada, saída, entrada, saída…), não
 // de uma escolha — por isso aqui só se edita o horário.
@@ -208,8 +209,8 @@ function PunchEditRow({
           salvar
         </button>
       ) : (
-        <button className="link-btn danger" disabled={busy} onClick={() => confirm('Remover este registro?') && onDelete()} aria-label="remover">
-          ✕
+        <button className="link-btn danger icon-btn" disabled={busy} onClick={() => confirm('Remover este registro?') && onDelete()} aria-label="remover">
+          <Icon name="close" />
         </button>
       )}
     </li>

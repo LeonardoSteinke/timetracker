@@ -3,6 +3,7 @@ import { useInstall } from '../../install';
 import { assinar, cancelar, enviarTeste, estado, PushEstado, suportado } from '../../push';
 import { NumInput } from '../../ui';
 import { CenterSpinner, SaveBar, SettingsHeader, useSettings } from './shared';
+import { Icon } from '../../icons';
 
 /**
  * Avisos no celular. Duas coisas convivem aqui: ligar o push *neste aparelho*
@@ -87,7 +88,7 @@ export default function SettingsNotificacoes() {
               Avisos no celular mesmo com o app fechado. Ligar vale só para este aparelho.
             </p>
             <button className="btn-secondary" onClick={alternar} disabled={busy || !push}>
-              {push?.ativo ? 'Desligar neste aparelho' : '🔔 Ativar neste aparelho'}
+              {push?.ativo ? 'Desligar neste aparelho' : <><Icon name="bell" /> Ativar neste aparelho</>}
             </button>
             {push?.ativo && (
               <button className="link-btn" onClick={testar} disabled={busy}>

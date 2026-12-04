@@ -4,6 +4,7 @@
 // isso — só resta ensinar o caminho do "Adicionar à Tela de Início".
 
 import { useCallback, useEffect, useState } from 'react';
+import { Icon } from './icons';
 
 const SNOOZE_KEY = 'tt:install-snooze';
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
@@ -127,7 +128,7 @@ export default function InstallBanner() {
   return (
     <>
       <div className="install-banner">
-        <span className="install-icon">📲</span>
+        <span className="install-icon"><Icon name="install" /></span>
         <div className="install-text">
           <strong>Instale o TimeTracker</strong>
           <span className="muted small">Abre em tela cheia, direto do ícone, sem a barra do navegador.</span>
@@ -135,8 +136,8 @@ export default function InstallBanner() {
         <button className="btn-secondary install-cta" onClick={() => (canPrompt ? install() : setComoFazer(true))}>
           {canPrompt ? 'Instalar' : 'Como?'}
         </button>
-        <button className="link-btn install-close" onClick={snooze} aria-label="dispensar">
-          ✕
+        <button className="link-btn install-close icon-btn" onClick={snooze} aria-label="dispensar">
+          <Icon name="close" />
         </button>
       </div>
 

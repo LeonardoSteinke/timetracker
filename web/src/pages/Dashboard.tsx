@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Punch, PunchKind, TodayResponse } from '../api';
 import { useAuth } from '../auth';
+import { Icon } from '../icons';
 import {
   cacheToday,
   descartar,
@@ -296,8 +297,10 @@ export default function Dashboard() {
           </div>
           <div>
             <span className="mini-value">{fmtMin(intervaloSec / 60)}</span>
-            {/* ⏱ marca que o contador está rodando agora, sem alargar o rótulo */}
-            <span className="mini-label">{noIntervalo ? 'intervalo ⏱' : 'intervalo'}</span>
+            {/* o ícone marca que o contador está rodando agora */}
+            <span className="mini-label">
+              intervalo{noIntervalo && <> <Icon name="timer" /></>}
+            </span>
           </div>
           <div>
             <span className={`mini-value ${dayBalance >= 0 ? 'pos' : 'neg'}`}>
@@ -457,9 +460,13 @@ function PunchRow({ p, onChanged }: { p: Punch; onChanged: () => void }) {
       <span className={`dot ${meta.cls}`} />
       <span className="punch-label">{meta.label}</span>
       <span className="punch-time">{fmtHora(p.ts)}</span>
-      {p.pending && <span className="pending-tag" title="aguardando envio">⏳</span>}
-      <button className="link-btn danger" onClick={del} aria-label="remover">
-        ✕
+      {p.pending && (
+        <span className="pending-tag" title="aguardando envio" aria-label="aguardando envio">
+          <Icon name="timer" />
+        </span>
+      )}
+      <button className="link-btn danger icon-btn" onClick={del} aria-label="remover">
+        <Icon name="close" />
       </button>
     </li>
   );

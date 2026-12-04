@@ -59,6 +59,10 @@ export default function Week() {
           const pct = Math.min(100, (d.workedMinutes / maxExpected) * 100);
           const expPct = Math.min(100, (d.expectedMinutes / maxExpected) * 100);
           const isToday = d.date === dayjs().format('YYYY-MM-DD');
+          // sem jornada nem trabalho (fim de semana, feriado, dia que ainda não
+          // chegou): não tem saldo, e "0h00 de 0h00" só faria ruído
+          const semJornada = d.expectedMinutes === 0 && d.workedMinutes === 0;
+          const futuro = d.date > dayjs().format('YYYY-MM-DD');
           return (
             <Link key={d.date} to={`/dia/${d.date}`} className={`week-day ${isToday ? 'today' : ''}`}>
               <div className="wd-head">
@@ -72,14 +76,17 @@ export default function Week() {
                     </span>
                   )}
                 </span>
-                <span className={`wd-balance ${d.balance >= 0 ? 'pos' : 'neg'}`}>
-                  {d.expectedMinutes > 0 || d.workedMinutes > 0 ? fmtSigned(d.balance) : '—'}
+                <span className={`wd-balance ${semJornada ? 'zero' : d.balance >= 0 ? 'pos' : 'neg'}`}>
+                  {semJornada ? '—' : fmtSigned(d.balance)}
                 </span>
               </div>
               <div className="bar">
                 <div className="bar-expected" style={{ width: `${expPct}%` }} />
                 <div className={`bar-worked ${d.balance >= 0 ? 'pos' : 'neg'}`} style={{ width: `${pct}%` }} />
               </div>
+              {semJornada ? (
+                !futuro && !d.override && <div className="wd-foot muted small">sem jornada prevista</div>
+              ) : (
               <div className="wd-foot muted small">
                 {d.punches.length > 0 && (
                   <span className="wd-span">
@@ -89,6 +96,7 @@ export default function Week() {
                 {fmtMin(d.workedMinutes)} de {fmtMin(d.expectedMinutes)}
                 {d.breakMinutes > 0 && ` · ${fmtMin(d.breakMinutes)} intervalo`}
               </div>
+              )}
             </Link>
           );
         })}

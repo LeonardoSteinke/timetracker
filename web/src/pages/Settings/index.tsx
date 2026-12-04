@@ -12,7 +12,7 @@ type Item = {
 type IconName = 'time' | 'bell' | 'globe' | 'user' | 'mail' | 'device' | 'palette' | 'team';
 
 const ITEMS: Item[] = [
-  { to: '/config/jornada', icon: 'time', title: 'Jornada de trabalho', desc: 'Horas por dia, tolerância e intervalo mínimo' },
+  { to: '/config/jornada', icon: 'time', title: 'Jornada de trabalho', desc: 'Horas por dia, mudanças com data, tolerância e intervalo' },
   { to: '/config/notificacoes', icon: 'bell', title: 'Notificações', desc: 'Avisos no celular e o que notificar' },
   { to: '/config/preferencias', icon: 'globe', title: 'Preferências', desc: 'Fuso horário e início da semana' },
   { to: '/config/conta', icon: 'user', title: 'Conta', desc: 'Nome, usuário e senha' },
@@ -41,7 +41,7 @@ export default function Settings() {
   return (
     <div className="page">
       <header className="page-header">
-        <h2>Configurações</h2>
+        <h2>Ajustes</h2>
       </header>
 
       <nav className="card settings-menu">

@@ -1,5 +1,6 @@
 import { useInstall } from '../../install';
 import { SettingsHeader } from './shared';
+import { Icon } from '../../icons';
 
 /** Diz de onde o app está sendo aberto e, no celular, oferece instalar. */
 export default function SettingsAplicativo() {
@@ -30,7 +31,7 @@ export default function SettingsAplicativo() {
             </p>
             {canPrompt ? (
               <button className="btn-secondary" onClick={() => install()}>
-                📲 Instalar app
+                <Icon name="install" /> Instalar app
               </button>
             ) : (
               <p className="muted small">
