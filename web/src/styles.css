@@ -360,6 +360,7 @@ select:focus-visible {
 .field input,
 .field select,
 .form input,
+.form select,
 .punch-time-input,
 .add-punch input,
 .hm-input input,
@@ -372,6 +373,7 @@ select:focus-visible {
 .field input:focus,
 .field select:focus,
 .form input:focus,
+.form select:focus,
 .punch-time-input:focus,
 .add-punch input:focus {
   background: var(--surface);
@@ -686,7 +688,7 @@ html[data-theme='nocturno'] .week-day,
 html[data-theme='nocturno'] .total-card,
 html[data-theme='nocturno'] .login-card,
 html[data-theme='nocturno'] .modal { background:rgba(250,250,255,.78); border-color:rgba(102,85,204,.22); border-radius:18px; backdrop-filter:blur(18px); box-shadow:inset 0 1px rgba(255,255,255,.7),var(--shadow); }
-html[data-theme='nocturno'] .clock-card { background:linear-gradient(145deg,#7466d8,#5a4bbc 58%,#287f7f); color:#fff; border-color:#6557bf; border-radius:22px; box-shadow:0 24px 60px rgba(83,67,184,.24); }
+html[data-theme='nocturno'] .clock-card { background:linear-gradient(145deg,#7466d8,#5a4bbc 58%,#1f6a6a); color:#fff; border-color:#6557bf; border-radius:22px; box-shadow:0 24px 60px rgba(83,67,184,.24); }
 html[data-theme='nocturno'] .btn-big { background:linear-gradient(110deg,#a99bff,#68d9c0); border:0; border-radius:16px; box-shadow:0 12px 30px rgba(113,93,235,.28); }
 html[data-theme='nocturno'] .btn-out { background:linear-gradient(110deg,#ff7eaa,#a99bff); }
 html[data-theme='nocturno'] .bottom-nav { background:rgba(250,250,255,.88); border-color:rgba(102,85,204,.2); }
@@ -943,7 +945,6 @@ html:not([data-theme='original']) .modal { background:var(--surface); border:var
 html:not([data-theme='original']) .clock-card { background:var(--ui-clock-bg); color:var(--ui-clock-color); border:1px solid var(--ui-clock-border); border-radius:var(--ui-clock-radius); box-shadow:var(--ui-clock-shadow); }
 html:not([data-theme='original']) .clock-card.state-off { background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:var(--ui-card-shadow); }
 html:not([data-theme='original']) .clock-card::after { opacity:.7; }
-html[data-theme='terminal'] .clock-card .mini-value.pos { color:var(--green); }
 html:not([data-theme='original']) .btn-primary { background:var(--ui-primary-bg); color:var(--ui-primary-color); border:1px solid var(--ui-primary-border); border-radius:var(--ui-control-radius); }
 html:not([data-theme='original']) .btn-big { border-radius:var(--ui-control-radius); box-shadow:none; }
 html:not([data-theme='original']) .btn-big:hover { transform:translateY(-1px); box-shadow:none; filter:brightness(.97); }
@@ -992,4 +993,14 @@ html:not([data-theme='original']) .back-button { border-radius:var(--ui-control-
 /* Jornada: item aberto contornado na cor do texto, como os cartões do tema. */
 .schedule-version.is-open {
   border-color: var(--text);
+}
+
+/* Cartão do relógio claro (fora do expediente; Terminal sempre): o saldo usa
+   as cores semânticas do tema em vez do tom claro feito para cartão escuro. */
+.clock-card.state-off,
+html[data-theme='terminal'] .clock-card {
+  /* um pouco puxado para a cor do texto: o vermelho/verde puros ficam no
+     limite do contraste sobre fundo claro (e clareiam no escuro) */
+  --card-pos: color-mix(in srgb, var(--green) 82%, var(--text));
+  --card-neg: color-mix(in srgb, var(--red) 82%, var(--text));
 }

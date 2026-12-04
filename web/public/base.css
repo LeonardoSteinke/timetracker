@@ -107,7 +107,7 @@ select {
   transition: color 0.15s;
 }
 .nav-item.active {
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   font-weight: 600;
 }
 .nav-icon {
@@ -133,7 +133,7 @@ select {
 .link-btn {
   background: none;
   border: none;
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   font-size: 0.9rem;
   padding: 4px 6px;
   min-height: 44px;
@@ -193,11 +193,14 @@ select {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* Saldo dentro do cartão do relógio. O padrão é um tom claro, para cartão
+   escuro ou colorido; tema cujo cartão fica claro troca as duas variáveis
+   pelas cores semânticas (--green/--red). */
 .mini-value.pos {
-  color: #bbf7d0;
+  color: var(--card-pos, #dcfce7);
 }
 .mini-value.neg {
-  color: #fecaca;
+  color: var(--card-neg, #ffe4e6);
 }
 .mini-label {
   font-size: 0.7rem;
@@ -622,7 +625,7 @@ select {
   background: var(--green-bg);
 }
 .tag.info {
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   border-color: color-mix(in srgb, var(--indigo) 50%, transparent);
 }
 .tag.warn {
@@ -654,7 +657,7 @@ select {
 }
 /* Dia em que uma jornada nova começa (Semana, Histórico, dia). */
 .tag.schedule-start {
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   border-color: color-mix(in srgb, var(--indigo) 50%, transparent);
 }
 .cal-sched {
@@ -825,7 +828,7 @@ select {
 }
 .segmented button.active {
   background: var(--surface);
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   box-shadow: var(--shadow);
 }
 .form {
@@ -841,7 +844,8 @@ select {
   color: var(--muted);
   font-weight: 500;
 }
-.form input {
+.form input,
+.form select {
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -930,7 +934,6 @@ select {
 }
 .cal-month {
   font-weight: 700;
-  text-transform: capitalize;
 }
 .cal-card {
   padding: 12px;
@@ -1003,10 +1006,12 @@ select {
   border-radius: 50%;
   background: var(--amber);
 }
+/* Canto superior esquerdo: embaixo ele cobria o saldo, e o direito é da
+   marca de exceção. O left passa da faixa de "nova jornada" (3px). */
 .cal-cell .live-dot {
   position: absolute;
-  bottom: 3px;
-  right: 3px;
+  top: 4px;
+  left: 6px;
 }
 .cal-legend {
   display: flex;
@@ -1118,7 +1123,7 @@ select {
 }
 .ios-share {
   vertical-align: -3px;
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
 }
 
 /* ─── Modal ───────────────────────────────────────────────────────────────── */
@@ -1221,7 +1226,7 @@ select {
   padding: 2px 6px;
   border: 0;
   background: transparent;
-  color: var(--indigo);
+  color: var(--indigo-text, var(--indigo));
   font-size: inherit;
   font-weight: 700;
 }
@@ -1297,6 +1302,7 @@ select:focus-visible {
   outline-offset: 2px;
 }
 .form input,
+.form select,
 .field input,
 .field select,
 .punch-time-input,
@@ -1346,6 +1352,5 @@ select:focus-visible {
   .mini-label { font-size: 0.62rem; }
   .cal-card { padding: 8px; }
   .cal-grid { gap: 2px; }
-  .cal-bal { font-size: 0.54rem; }
   .nav-label { font-size: 0.65rem; }
 }

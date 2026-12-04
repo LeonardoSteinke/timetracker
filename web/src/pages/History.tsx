@@ -264,7 +264,7 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
         <button className="link-btn" onClick={() => setMonth(month.subtract(1, 'month'))} aria-label="mês anterior">
           ‹
         </button>
-        <span className="cal-month">{month.format('MMMM [de] YYYY')}</span>
+        <span className="cal-month">{capitalizar(month.format('MMMM [de] YYYY'))}</span>
         <button className="link-btn" onClick={() => setMonth(month.add(1, 'month'))} aria-label="próximo mês">
           ›
         </button>
@@ -342,4 +342,9 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
       {error && <div className="error">{error}</div>}
     </>
   );
+}
+
+/** "dezembro de 2026" → "Dezembro de 2026" (o CSS capitalize pegava o "de"). */
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
