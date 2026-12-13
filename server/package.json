@@ -12,13 +12,13 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^11.3.0",
+    "better-sqlite3": "^12.11.1",
     "cookie-parser": "^1.4.7",
-    "express": "^4.21.1",
+    "express": "^4.22.3",
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "web-push": "^3.6.7",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   }
 }

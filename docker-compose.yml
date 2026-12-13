@@ -3,6 +3,7 @@ services:
     build: .
     container_name: ${PROJECT_NAME:-timetracker}
     restart: unless-stopped
+    mem_limit: 384m
     # Sem porta publicada: assume um proxy reverso na mesma rede Docker.
     # Para rodar isolado, troque este `expose` e o bloco `networks` abaixo por:
     #   ports:
