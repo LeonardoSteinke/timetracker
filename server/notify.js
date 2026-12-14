@@ -22,7 +22,7 @@ const jaAvisado = db.prepare('SELECT 1 FROM notifications_sent WHERE user_id = ?
 const marcarAvisado = db.prepare('INSERT OR IGNORE INTO notifications_sent (user_id, kind, key) VALUES (?,?,?)');
 
 /** Avisos pendentes deste usuário agora — lista vazia é o caso normal. */
-function gatilhos(userId, nowIso) {
+export function gatilhos(userId, nowIso) {
   const settings = getSettings(userId);
   const hoje = localDateKey(nowIso, settings.timezone);
   const [dia] = rangeSummaries(userId, hoje, hoje, settings, nowIso);
@@ -62,6 +62,8 @@ function gatilhos(userId, nowIso) {
   // todos os intervalos do dia, não só o em andamento: quem volta bem na hora
   // do mínimo já fecha a sessão antes do próximo tick de 1 min ver o intervalo
   // ainda aberto, e sem isso o aviso nunca dispara pra quem não se atrasa.
+  // O mínimo vale para o dia: só o primeiro intervalo que o atinge gera aviso.
+  // Uma saída rápida depois do almoço (café, banco) não deve virar outro push.
   const minimo = settings.min_break_minutes;
   const punchesOrdenados = [...dia.punches].sort((a, b) => a.ts.localeCompare(b.ts));
   if (settings.notify_break_done && minimo > 0 && dia.expectedMinutes > 0 && dia.workedMinutes < dia.expectedMinutes) {
@@ -70,7 +72,10 @@ function gatilhos(userId, nowIso) {
       const entrada = punchesOrdenados[i + 1]; // ausente = intervalo ainda em andamento
       const fimGap = entrada ? Date.parse(entrada.ts) : Date.parse(nowIso);
       const fora = Math.floor((fimGap - Date.parse(saida.ts)) / 60000);
-      if (fora >= minimo && fora <= TETO_INTERVALO_MIN) {
+      if (fora < minimo) continue;
+      // Intervalo acima do teto não é aviso (a pessoa foi embora), mas o mínimo
+      // do dia já está cumprido do mesmo jeito: os próximos não avisam.
+      if (fora <= TETO_INTERVALO_MIN) {
         avisos.push({
           kind: 'break_done',
           key: saida.ts,
@@ -80,6 +85,7 @@ function gatilhos(userId, nowIso) {
             : 'Pode voltar — a entrada agora não gera aviso de intervalo curto.',
         });
       }
+      break;
     }
   }
 
@@ -92,11 +98,9 @@ async function tick() {
   const usuarios = db.prepare('SELECT DISTINCT user_id FROM push_subscriptions').all();
   if (usuarios.length === 0) return;
 
-  // Notificações contam apenas minutos completos, mesmo se o tick atrasar
-  // alguns segundos em relação ao minuto cheio.
-  const agora = new Date();
-  agora.setUTCSeconds(0, 0);
-  const nowIso = agora.toISOString();
+  // O tick roda logo após o minuto cheio; arredondar (em vez de truncar) faz um
+  // disparo que saia alguns ms antes da virada ainda contar o minuto certo.
+  const nowIso = new Date(Math.round(Date.now() / 60_000) * 60_000).toISOString();
   for (const { user_id: uid } of usuarios) {
     try {
       for (const aviso of gatilhos(uid, nowIso)) {
@@ -130,9 +134,15 @@ export function startNotifier() {
     console.log('[notify] push desativado — sem chaves VAPID');
     return;
   }
-  const rodar = () => tick().catch((e) => console.error('[notify] tick falhou:', e.message));
-  setTimeout(() => {
-    rodar();
-    setInterval(rodar, 60_000);
-  }, 60_000 - (Date.now() % 60_000));
+  // setInterval acumula atraso (cada repetição conta a partir de quando a
+  // anterior rodou): em ~2 dias de container o tick já caía no segundo 55.
+  // Reagendar a cada tick mirando o próximo minuto cheio zera esse desvio. A
+  // folga de 50 ms evita que um timer adiantado caia ainda no minuto anterior.
+  const agendar = () => {
+    setTimeout(() => {
+      agendar();
+      tick().catch((e) => console.error('[notify] tick falhou:', e.message));
+    }, 60_000 - (Date.now() % 60_000) + 50);
+  };
+  agendar();
 }
