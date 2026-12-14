@@ -23,6 +23,7 @@ const { getSettings, rangeSummaries, totalBalance } = await import('../summary.j
 const { BACKUP_DIR, listBackups, runDailyBackup } = await import('../backup.js');
 const { agoraEmSegundos, novaVersaoSenha, sessionIsCurrent } = await import('../auth.js');
 const { canAdminResetPassword } = await import('../routes/admin.js');
+const { gatilhos } = await import('../notify.js');
 
 after(async () => {
   db.close();
@@ -187,4 +188,24 @@ test('validação rejeita datas inexistentes', () => {
   assert.equal(isDateKey('2026-02-29'), false);
   assert.equal(isDateKey('2026-02-31'), false);
   assert.equal(isDateKey('2026-13-01'), false);
+});
+
+test('aviso de intervalo só sai uma vez por dia, no primeiro que atinge o mínimo', () => {
+  const userId = db.prepare("INSERT INTO users (name, username, password_hash) VALUES ('Aviso','aviso','x')").run().lastInsertRowid;
+  const schedule = Object.fromEntries(Array.from({ length: 7 }, (_, day) => [day, { expected: 480, break: 30 }]));
+  db.prepare('INSERT INTO settings (user_id, min_break_minutes, schedule) VALUES (?, 30, ?)')
+    .run(userId, JSON.stringify(schedule));
+  const insert = db.prepare("INSERT INTO punches (user_id, ts, kind) VALUES (?, ?, 'clock_in')");
+  insert.run(userId, '2026-08-03T12:00:00.000Z');
+  insert.run(userId, '2026-08-03T15:00:00.000Z'); // almoço de 30 min
+  insert.run(userId, '2026-08-03T15:30:00.000Z');
+  insert.run(userId, '2026-08-03T17:00:00.000Z'); // segunda saída, em andamento
+
+  const intervalo = (nowIso) => gatilhos(userId, nowIso).filter((a) => a.kind === 'break_done');
+  // a segunda saída já passou dos 30 min, mas o mínimo do dia estava cumprido
+  assert.deepEqual(intervalo('2026-08-03T17:40:00.000Z').map((a) => a.key), ['2026-08-03T15:00:00.000Z']);
+
+  // sem o almoço longo, a segunda saída é a que cumpre o mínimo
+  db.prepare("UPDATE punches SET ts = '2026-08-03T15:10:00.000Z' WHERE user_id = ? AND ts = '2026-08-03T15:30:00.000Z'").run(userId);
+  assert.deepEqual(intervalo('2026-08-03T17:40:00.000Z').map((a) => a.key), ['2026-08-03T17:00:00.000Z']);
 });
