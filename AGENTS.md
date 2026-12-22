@@ -29,6 +29,7 @@ O shell reserva espaço para a navegação inferior fixa. A barra considera `env
 - Autenticação/cookies/JWT: `server/auth.js`.
 - Regras de tempo e fuso: `server/time.js`; instantes são UTC no banco e datas e horas locais são resolvidas no servidor.
 - Cálculo diário/semanal: `server/summary.js`.
+- `server/security.js`: histórico de acessos (90 dias), bloqueio após 5 senhas erradas e aviso push aos admins. O limite geral da API fica em `server/index.js`.
 - Rotas ficam em `server/routes/`; notificações em `notify.js` e `push.js`.
 - `server/backup.js` cria um snapshot diário em `data/backups/` e conserva os
   três dias mais recentes. A pasta não é versionada porque fica dentro de `data/`.

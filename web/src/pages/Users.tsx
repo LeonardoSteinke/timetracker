@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { AdminUser, api } from '../api';
 import { useAuth } from '../auth';
 import { NumInput } from '../ui';
+import AccessLog from './AccessLog';
 
 export default function Users() {
   const { user } = useAuth();
@@ -51,6 +52,8 @@ export default function Users() {
       {users?.map((u) => (
         <UserCard key={u.id} u={u} eu={u.id === user.id} onChanged={carregar} />
       ))}
+
+      <AccessLog />
     </div>
   );
 }
