@@ -100,7 +100,7 @@ export default function TimelineView({
       );
     } else {
       conteudo = (
-        <Link className="tl-event" to={`/dia/${date}`} aria-label={`Editar ${ROTULO[row.punch.kind]} das ${hora(row.ms)}`}>
+        <Link className="tl-event" to={`/dia/${date}?editar=${row.punch.id}`} aria-label={`Editar ${ROTULO[row.punch.kind]} das ${hora(row.ms)}`}>
           <span>{ROTULO[row.punch.kind]}</span><i aria-hidden="true">›</i>
         </Link>
       );

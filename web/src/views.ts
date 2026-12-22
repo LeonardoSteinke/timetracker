@@ -42,3 +42,11 @@ export function saldoSemana(dias: DaySummary[], hoje: string): { minutos: number
   }
   return { minutos, ateOntem };
 }
+
+/** 'HH:MM' + minutos, sem passar para o dia vizinho. */
+export function somarMinutos(hora: string, delta: number): string {
+  const [h, m] = hora.split(':').map(Number);
+  if (!hora || Number.isNaN(h + m)) return hora;
+  const total = Math.min(1439, Math.max(0, h * 60 + m + delta));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}

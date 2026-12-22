@@ -53,3 +53,13 @@ test('antes da primeira entrada, o dia de hoje ainda não conta como devido', ()
   const vazio = dia('2026-12-22', -528, { workedMinutes: 0 });
   assert.deepEqual(saldoSemana([dia('2026-12-21', -27), vazio], '2026-12-22'), { minutos: -27, ateOntem: true });
 });
+
+const { somarMinutos } = await import('data:text/javascript,' + encodeURIComponent(saida.outputFiles[0].text));
+
+test('os botões de minuto andam no horário e param nas bordas do dia', () => {
+  assert.equal(somarMinutos('12:02', 5), '12:07');
+  assert.equal(somarMinutos('09:00', -1), '08:59');
+  assert.equal(somarMinutos('00:02', -5), '00:00');
+  assert.equal(somarMinutos('23:58', 5), '23:59');
+  assert.equal(somarMinutos('', 5), '');
+});
