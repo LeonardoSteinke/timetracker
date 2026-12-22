@@ -12,6 +12,11 @@ router.use(requireAuth);
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Data+hora locais (edição manual de dias passados) ou ISO direto. */
+const tsSchema = z
+  .string()
+  .datetime()
+  .refine((v) => isDateKey(v.slice(0, 10)), 'data inválida');
+
 const localTimeFields = {
   date: z.string().refine(isDateKey).optional(),
   time: z.string().regex(TIME_RE).optional(),
@@ -83,7 +88,7 @@ router.get('/today', (req, res) => {
  */
 router.post('/', (req, res) => {
   const schema = z.object({
-    ts: z.string().datetime().optional(),
+    ts: tsSchema.optional(),
     note: z.string().max(200).optional(),
     clientId: z.string().min(8).max(64).optional(),
     force: z.boolean().optional(),
@@ -116,7 +121,7 @@ router.post('/', (req, res) => {
 /** Edita o horário ou a observação de um ponto; o tipo se ajusta sozinho. */
 router.patch('/:id', (req, res) => {
   const schema = z.object({
-    ts: z.string().datetime().optional(),
+    ts: tsSchema.optional(),
     note: z.string().max(200).nullable().optional(),
     force: z.boolean().optional(),
     ...localTimeFields,

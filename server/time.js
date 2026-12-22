@@ -2,11 +2,21 @@
 // Punches são eventos {ts (ISO UTC), kind}. A partir deles reconstruímos o
 // tempo efetivamente trabalhado (fora dos intervalos) por dia.
 
+// Criar um Intl.DateTimeFormat é caro e ocupa memória nativa; o saldo converte
+// centenas de datas por pedido, então cada formatador é criado uma vez só.
+const formatadores = new Map();
+function formatador(locale, options) {
+  const chave = locale + JSON.stringify(options);
+  let f = formatadores.get(chave);
+  if (!f) formatadores.set(chave, (f = new Intl.DateTimeFormat(locale, options)));
+  return f;
+}
+
 /** Retorna a data local 'YYYY-MM-DD' de um instante ISO num dado fuso. */
 export function localDateKey(iso, timezone) {
   const d = new Date(iso);
   // en-CA formata como YYYY-MM-DD
-  return new Intl.DateTimeFormat('en-CA', {
+  return formatador('en-CA', {
     timeZone: timezone,
     year: 'numeric',
     month: '2-digit',
@@ -14,17 +24,23 @@ export function localDateKey(iso, timezone) {
   }).format(d);
 }
 
-/** Valida formato e existência real de uma data civil no calendário. */
+// Fora disto não é ponto de ninguém, e anos como 9999 passam de 10000 no meio de
+// um laço por dias, que então nunca termina.
+export const ANO_MIN = 2000;
+export const ANO_MAX = 2100;
+
+/** Valida formato, faixa de anos e existência real de uma data no calendário. */
 export function isDateKey(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
+  if (year < ANO_MIN || year > ANO_MAX) return false;
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.toISOString().slice(0, 10) === value;
 }
 
 /** Hora local 'HH:MM' de um instante ISO num dado fuso. */
 export function localTimeKey(iso, timezone) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return formatador('en-GB', {
     timeZone: timezone,
     hour: '2-digit',
     minute: '2-digit',
@@ -35,7 +51,7 @@ export function localTimeKey(iso, timezone) {
 /** Offset do fuso (ms) vigente no instante `utcMs`. */
 function tzOffsetMs(utcMs, timezone) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
+    formatador('en-US', {
       timeZone: timezone,
       hour12: false,
       year: 'numeric', month: '2-digit', day: '2-digit',
