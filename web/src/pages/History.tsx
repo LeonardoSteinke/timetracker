@@ -1,23 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, DaySummary, OverrideKind, RangeReport, Settings } from '../api';
-import { fmtMin, fmtSigned, WEEKDAYS, fmtDataLonga, dayjs, OVERRIDE_LABEL } from '../util';
-import { Icon } from '../icons';
+import { fmtMin, fmtSigned, fmtHora, WEEKDAYS, WEEKDAYS_LONG, fmtDataLonga, dayjs, OVERRIDE_LABEL } from '../util';
+import { ScreenHeader, Stepper } from '../header';
 
 const OVERRIDE_KINDS: OverrideKind[] = ['vacation', 'dayoff', 'holiday', 'sick', 'custom'];
-
-type Totais = { worked: number; expected: number };
-
-/** Totais de um conjunto de dias (o /range só devolve o do período inteiro). */
-function sumDays(days: DaySummary[]): Totais {
-  return days.reduce(
-    (a, d) => ({
-      worked: a.worked + d.workedMinutes,
-      expected: a.expected + d.expectedMinutes,
-    }),
-    { worked: 0, expected: 0 }
-  );
-}
 
 export default function History() {
   const [total, setTotal] = useState<number | null>(null);
@@ -38,36 +25,9 @@ export default function History() {
   }, [loadTotal]);
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h2>Histórico</h2>
-      </header>
-
-      <section className="total-card">
-        <span className="total-label">Saldo total do banco de horas</span>
-        <span className={`total-value ${(total ?? 0) >= 0 ? 'pos' : 'neg'}`}>
-          {total === null ? '…' : fmtSigned(total)}
-        </span>
-      </section>
-
-      <CalendarView onBalanceChanged={loadTotal} />
+    <div className="page history-page">
+      <CalendarView total={total} onBalanceChanged={loadTotal} />
     </div>
-  );
-}
-
-/** Trabalhado / previsto do mês exibido; o saldo é sempre o acumulado acima. */
-function Totals({ totals, context }: { totals: Totais; context: string }) {
-  return (
-    <section className="week-totals two-totals card" aria-label={`Horas ${context}`}>
-      <div>
-        <span className="mini-value">{fmtMin(totals.worked)}</span>
-        <span className="mini-label">trabalhado</span>
-      </div>
-      <div>
-        <span className="mini-value">{fmtMin(totals.expected)}</span>
-        <span className="mini-label">previsto</span>
-      </div>
-    </section>
   );
 }
 
@@ -104,8 +64,8 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
 
   if (!open) {
     return (
-      <button className="btn-secondary export-btn" onClick={() => setOpen(true)}>
-        <Icon name="calendar" /> Registrar férias / folga em período
+      <button type="button" className="text-action" onClick={() => setOpen(true)}>
+        Marcar férias ou folga em um período
       </button>
     );
   }
@@ -220,10 +180,11 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
 
 // ─── Calendário: grade do mês ─────────────────────────────────────────────────
 
-function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
+function CalendarView({ total, onBalanceChanged }: { total: number | null; onBalanceChanged: () => void }) {
   const [month, setMonth] = useState(() => dayjs().startOf('month'));
   const [weekStart, setWeekStart] = useState<0 | 1>(1);
   const [days, setDays] = useState<Record<string, DaySummary> | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState('');
   const today = dayjs().format('YYYY-MM-DD');
 
@@ -257,93 +218,109 @@ function CalendarView({ onBalanceChanged }: { onBalanceChanged: () => void }) {
   const monthFrom = month.format('YYYY-MM-DD');
   const monthTo = month.endOf('month').format('YYYY-MM-DD');
   const monthDays = days ? Object.values(days).filter((d) => d.date >= monthFrom && d.date <= monthTo) : [];
+  const worked = monthDays.reduce((a, d) => a + d.workedMinutes, 0);
+  const expected = monthDays.reduce((a, d) => a + d.expectedMinutes, 0);
   const header = Array.from({ length: 7 }, (_, i) => WEEKDAYS[(weekStart + i) % 7]);
+
+  // Sem toque, o resumo mostra o último dia anterior a hoje que teve registro.
+  const ultimo = monthDays.filter((d) => d.date < today && d.punches.length > 0).map((d) => d.date).sort().pop();
+  const escolhido = picked && picked >= monthFrom && picked <= monthTo ? picked : ultimo ?? (today >= monthFrom && today <= monthTo ? today : monthFrom);
+  const dia = days?.[escolhido];
 
   return (
     <>
-      <div className="cal-nav">
-        <button className="link-btn" onClick={() => setMonth(month.subtract(1, 'month'))} aria-label="mês anterior">
-          ‹
-        </button>
-        <span className="cal-month">{capitalizar(month.format('MMMM [de] YYYY'))}</span>
-        <button className="link-btn" onClick={() => setMonth(month.add(1, 'month'))} aria-label="próximo mês">
-          ›
-        </button>
-      </div>
+      <ScreenHeader title="Histórico">
+        <Stepper
+          label={capitalizar(month.format('MMM YYYY'))}
+          unit="mês"
+          onPrev={() => setMonth(month.subtract(1, 'month'))}
+          onNext={() => setMonth(month.add(1, 'month'))}
+        />
+      </ScreenHeader>
 
-      <section className="card cal-card">
-        <div className="cal-grid cal-head">
-          {header.map((w) => (
-            <span key={w} className="cal-wd">
-              {w}
-            </span>
-          ))}
+      <section className="summary">
+        <div>
+          <b className={(total ?? 0) < 0 ? 'neg' : 'pos'}>{total === null ? '…' : fmtSigned(total)}</b>
+          <span>banco de horas</span>
         </div>
-        <div className="cal-grid">
-          {Array.from({ length: grid.cells }, (_, i) => {
-            const d = grid.start.add(i, 'day');
-            const key = d.format('YYYY-MM-DD');
-            const day = days?.[key];
-            // dia fora da janela ativa (futuro / antes do 1º ponto) fica neutro
-            const vazio =
-              !day || !day.counted || (day.workedMinutes === 0 && day.expectedMinutes === 0 && !day.override);
-            const cls = [
-              'cal-cell',
-              d.month() !== month.month() ? 'outside' : '',
-              key === today ? 'today' : '',
-              vazio ? 'empty' : day!.balance >= 0 ? 'pos' : 'neg',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            return (
-              <Link key={key} to={`/dia/${key}`} className={cls}>
-                <span className="cal-num">{d.date()}</span>
-                <span className="cal-bal">{vazio ? '' : fmtSigned(day!.balance)}</span>
-                {day?.scheduleStart != null && (
-                  <span className="cal-sched" title={`Nova jornada: ${fmtMin(day.scheduleStart)} previstas`} />
-                )}
-                {day?.override && <span className="cal-flag" title={OVERRIDE_LABEL[day.override.kind]} />}
-                {day?.open && <span className="live-dot" />}
-              </Link>
-            );
-          })}
+        <div>
+          <b>{days ? fmtMin(worked) : '…'}</b>
+          <span>de {fmtMin(expected)} no mês</span>
         </div>
       </section>
 
-      {days === null ? (
-        <div className="center-screen">
-          <div className="spinner" />
-        </div>
-      ) : (
-        <>
-          <Totals totals={sumDays(monthDays)} context="do mês" />
-          <div className="cal-legend muted small">
-            <span>
-              <i className="sw pos" /> saldo positivo
-            </span>
-            <span>
-              <i className="sw neg" /> negativo
-            </span>
-            <span>
-              <i className="sw flag" /> exceção
-            </span>
-            {monthDays.some((d) => d.scheduleStart != null) && (
-              <span>
-                <i className="sw sched" /> nova jornada
-              </span>
-            )}
-          </div>
-          <PeriodOverride defaultFrom={today} onDone={() => { load(); onBalanceChanged(); }} />
-          <a className="btn-secondary export-btn" href={`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`}>
-            <Icon name="download" /> Exportar CSV ({month.format('MMMM')})
-          </a>
-        </>
+      <section className="mcal">
+        {header.map((w) => (
+          <span key={w} className="mcal-wd">{w.charAt(0)}</span>
+        ))}
+        {Array.from({ length: grid.cells }, (_, i) => {
+          const d = grid.start.add(i, 'day');
+          const key = d.format('YYYY-MM-DD');
+          const day = days?.[key];
+          const fora = d.month() !== month.month();
+          // hoje ainda em andamento não é dia devendo
+          const marca = !day || !day.counted || key === today || day.balance === 0 ? '' : day.balance > 0 ? 'pos' : 'neg';
+          const cls = ['mcal-day', fora && 'outside', key === today && 'today', key === escolhido && 'selected']
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <button
+              key={key}
+              type="button"
+              className={cls}
+              aria-pressed={key === escolhido}
+              aria-label={`${fmtDataLonga(key)}${marca ? `, saldo ${fmtSigned(day!.balance)}` : ''}`}
+              onClick={() => {
+                setPicked(key);
+                if (fora) setMonth(d.startOf('month'));
+              }}
+            >
+              <span>{d.date()}</span>
+              <i className={marca} />
+              {day?.override && <span className="mcal-flag" />}
+              {day?.scheduleStart != null && <span className="mcal-sched" />}
+            </button>
+          );
+        })}
+      </section>
+
+      {dia && (
+        <Link to={`/dia/${escolhido}`} className="peek">
+          <span className="peek-text">
+            <strong>{WEEKDAYS_LONG[dia.weekday]}, {d2(escolhido)}</strong>
+            <small>
+              {dia.punches.length
+                ? `${fmtHora(dia.punches[0].ts)} – ${dia.open ? (escolhido === today ? 'agora' : 'sem saída') : fmtHora(dia.punches[dia.punches.length - 1].ts)}`
+                : 'sem registro'}
+              {dia.breakMinutes > 0 && ` · ${fmtMin(dia.breakMinutes)} de intervalo`}
+              {dia.override && ` · ${OVERRIDE_LABEL[dia.override.kind]}`}
+              {dia.scheduleStart != null && ' · nova jornada'}
+            </small>
+          </span>
+          {dia.counted && escolhido !== today && (
+            <em className={dia.balance < 0 ? 'neg' : 'pos'}>{fmtSigned(dia.balance)}</em>
+          )}
+          <span aria-hidden="true">›</span>
+        </Link>
       )}
+
+      <p className="mcal-legend">
+        <span><i className="neg" /> devendo</span>
+        <span><i className="pos" /> sobrando</span>
+        <span><i className="flag" /> exceção</span>
+      </p>
+
+      <PeriodOverride defaultFrom={today} onDone={() => { load(); onBalanceChanged(); }} />
+      <a className="text-action" href={`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`}>
+        Exportar {month.format('MMMM')} em CSV
+      </a>
 
       {error && <div className="error">{error}</div>}
     </>
   );
 }
+
+const d2 = (key: string) => dayjs(key).date();
 
 /** "dezembro de 2026" → "Dezembro de 2026" (o CSS capitalize pegava o "de"). */
 function capitalizar(texto: string): string {

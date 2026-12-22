@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, Settings as TSettings } from '../../api';
 import { NumInput } from '../../ui';
+import { ScreenHeader } from '../../header';
 
 export function useSettings() {
   const [s, setS] = useState<TSettings | null>(null);
@@ -36,18 +37,7 @@ export function useSettings() {
 /** Cabeçalho padrão das sub-páginas de Ajustes, com botão de voltar ao menu. */
 export function SettingsHeader({ title, canLeave }: { title: string; canLeave?: () => boolean }) {
   const navigate = useNavigate();
-  return (
-    <header className="page-header detail-header">
-      <button
-        className="back-button"
-        onClick={() => (!canLeave || canLeave()) && navigate('/config')}
-        aria-label="Voltar para ajustes"
-      >
-        <span aria-hidden="true">←</span> Ajustes
-      </button>
-      <h2>{title}</h2>
-    </header>
-  );
+  return <ScreenHeader title={title} onBack={() => (!canLeave || canLeave()) && navigate('/config')} />;
 }
 
 /** Botão de salvar comum às páginas que editam o objeto de configurações. */

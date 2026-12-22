@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api, ApiError, DayResponse, OverrideKind, Punch, PunchKind } from '../api';
-import { fmtMin, fmtSigned, fmtDataLonga, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
-import { Icon } from '../icons';
+import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
+import { dayjs, fmtMin, fmtSigned, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
+import { ScreenHeader } from '../header';
 
 // O tipo vem da posição do ponto no dia (entrada, saída, entrada, saída…), não
 // de uma escolha — por isso aqui só se edita o horário.
 const KIND_LABEL: Record<PunchKind, string> = {
   clock_in: 'Entrada',
   clock_out: 'Saída',
-};
-const KIND_CLS: Record<PunchKind, string> = {
-  clock_in: 'k-in',
-  clock_out: 'k-out',
 };
 
 const OVERRIDE_KINDS: OverrideKind[] = ['holiday', 'vacation', 'sick', 'dayoff', 'custom'];
@@ -24,6 +20,7 @@ export default function DayEditor() {
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<number | 'new' | 'type' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +49,7 @@ export default function DayEditor() {
         if (!confirm(`${e.message} Registrar mesmo assim?`)) return;
         await envia({ force: true });
       }
+      setEditing(null);
     });
   }
 
@@ -79,169 +77,136 @@ export default function DayEditor() {
 
   const { day } = data;
   const ov = day.override;
+  const semana = WEEKDAYS_LONG[day.weekday];
+  const titulo = `${semana.slice(0, 3)}, ${dayjs(day.date).format('D MMM')}`;
+  const toggle = (alvo: typeof editing) => setEditing((atual) => (atual === alvo ? null : alvo));
 
   return (
-    <div className="page">
-      <header className="page-header detail-header">
-        <button className="back-button" onClick={() => navigate(-1)} aria-label="Voltar para o histórico">
-          <span aria-hidden="true">←</span> Histórico
-        </button>
-        <div>
-          <div className="hello">{fmtDataLonga(day.date)}</div>
-          <div className="muted small">
-            {WEEKDAYS_LONG[day.weekday]}
-            {day.date === data.today && ' · hoje'}
-          </div>
-        </div>
-      </header>
+    <div className="page day-page">
+      <ScreenHeader title={titulo} onBack={() => navigate(-1)} />
 
-      <section className="week-totals card">
-        <div>
-          <span className="mini-value">{fmtMin(day.workedMinutes)}</span>
-          <span className="mini-label">trabalhado</span>
-        </div>
-        <div>
-          <span className="mini-value">{fmtMin(day.expectedMinutes)}</span>
-          <span className="mini-label">previsto</span>
-        </div>
-        <div>
-          <span className={`mini-value ${day.balance >= 0 ? 'pos' : 'neg'}`}>{fmtSigned(day.balance)}</span>
-          <span className="mini-label">saldo dia</span>
-        </div>
+      <section className="day-hero">
+        <b>{fmtMin(day.workedMinutes)}</b>
+        <span>
+          de {fmtMin(day.expectedMinutes)}
+          {day.date === data.today && day.open ? <em>em andamento</em> : (
+            <em className={day.balance < 0 ? 'neg' : 'pos'}>{fmtSigned(day.balance)}</em>
+          )}
+        </span>
       </section>
 
       {day.scheduleStart != null && (
-        <p className="muted small schedule-start-note">
-          <span className="tag schedule-start">nova jornada</span> A partir deste dia a jornada passa a
-          prever {fmtMin(day.scheduleStart)} nas {WEEKDAYS_LONG[day.weekday].toLowerCase()}s.
+        <p className="muted small">
+          Uma jornada nova começa aqui: {fmtMin(day.scheduleStart)} previstas nas {semana.toLowerCase()}s.
         </p>
       )}
 
       {error && <div className="error">{error}</div>}
 
-      <section className="card">
-        <div className="card-title-row">
-          <h3>Registros</h3>
-          {day.open && <span className="badge">em andamento</span>}
-        </div>
-        <p className="muted small">
-          Entrada e saída se alternam pela ordem dos horários — mudar uma hora reordena o dia
-          sozinho. O tempo entre uma saída e a entrada seguinte vira intervalo.
-        </p>
-
-        {day.punches.length === 0 ? (
-          <p className="muted">Nenhum registro neste dia.</p>
-        ) : (
-          <ul className="punch-list">
-            {day.punches.map((p) => (
-              <PunchEditRow
-                key={p.id}
-                p={p}
-                date={day.date}
-                busy={busy}
-                onSave={(patch) => salvarPonto((extra) => api.patch(`/api/punches/${p.id}`, { ...patch, ...extra }))}
-                onDelete={() => run(() => api.del(`/api/punches/${p.id}`))}
-              />
-            ))}
-          </ul>
-        )}
-
-        <AddPunch
-          date={day.date}
-          busy={busy}
-          onAdd={(body) => salvarPonto((extra) => api.post('/api/punches', { ...body, ...extra }))}
-        />
-      </section>
-
-      <section className="card">
-        <div className="card-title-row">
-          <h3>Exceção do dia</h3>
-          {ov && (
-            <button className="link-btn danger" disabled={busy} onClick={() => run(() => api.del(`/api/overrides/${day.date}`))}>
-              remover
-            </button>
-          )}
-        </div>
-        <p className="muted small">
-          Feriado, férias, atestado e folga zeram a jornada prevista — o dia deixa de gerar saldo negativo.
-        </p>
-        <OverrideForm
-          date={day.date}
-          current={ov}
-          busy={busy}
-          onSave={(body) => run(() => api.put(`/api/overrides/${day.date}`, body))}
-        />
-      </section>
-    </div>
-  );
-}
-
-function PunchEditRow({
-  p,
-  date,
-  busy,
-  onSave,
-  onDelete,
-}: {
-  p: Punch;
-  date: string;
-  busy: boolean;
-  onSave: (patch: Record<string, unknown>) => void;
-  onDelete: () => void;
-}) {
-  // `time` vem do servidor já no fuso do usuário; devolvemos date+time e o
-  // servidor faz a conversão para UTC.
-  const [time, setTime] = useState(p.time ?? '');
-
-  useEffect(() => {
-    setTime(p.time ?? '');
-  }, [p.time]);
-
-  const dirty = time !== p.time;
-
-  return (
-    <li className="punch-row edit">
-      <span className={`dot ${KIND_CLS[p.kind]}`} />
-      <span className="punch-label">{KIND_LABEL[p.kind]}</span>
-      <input type="time" className="punch-time-input" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} />
-      {dirty ? (
-        <button className="link-btn" disabled={busy || !time} onClick={() => onSave({ date, time })}>
-          salvar
-        </button>
+      {day.punches.length === 0 ? (
+        <p className="muted">Nenhum registro neste dia.</p>
       ) : (
-        <button className="link-btn danger icon-btn" disabled={busy} onClick={() => confirm('Remover este registro?') && onDelete()} aria-label="remover">
-          <Icon name="close" />
-        </button>
+        <ol className="tl-day day-line">
+          {day.punches.map((p, i) => {
+            const prox = day.punches[i + 1];
+            const minutos = prox ? Math.floor((Date.parse(prox.ts) - Date.parse(p.ts)) / 60000) : 0;
+            const pausa = i % 2 === 1;
+            return (
+              <Fragment key={p.id}>
+                <li className="tl-row">
+                  <span className="tl-time">{p.time}</span>
+                  <span className="tl-rail"><span className="tl-dot" /></span>
+                  <span className="tl-event">
+                    <span>{KIND_LABEL[p.kind]}</span>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-expanded={editing === p.id}
+                      aria-label={`Editar ${KIND_LABEL[p.kind]} das ${p.time}`}
+                      onClick={() => toggle(p.id)}
+                    >
+                      editar
+                    </button>
+                  </span>
+                </li>
+                {editing === p.id && (
+                  <li className="day-edit">
+                    <TimeForm
+                      initial={p.time ?? ''}
+                      busy={busy}
+                      action="Salvar"
+                      onSubmit={(time) => salvarPonto((extra) => api.patch(`/api/punches/${p.id}`, { date: day.date, time, ...extra }))}
+                    />
+                    <button
+                      type="button"
+                      className="link-btn danger"
+                      disabled={busy}
+                      onClick={() => confirm('Remover este registro?') && run(() => api.del(`/api/punches/${p.id}`))}
+                    >
+                      Excluir registro
+                    </button>
+                  </li>
+                )}
+                {prox && (
+                  <li className={`tl-row tl-segment is-${pausa ? 'break' : 'work'}`} style={{ height: Math.min(96, Math.max(34, minutos * 0.35)) }}>
+                    <span /><span className="tl-rail" /><span>{fmtMin(minutos)}{pausa ? ' de intervalo' : ''}</span>
+                  </li>
+                )}
+              </Fragment>
+            );
+          })}
+        </ol>
       )}
-    </li>
+
+      {editing === 'new' ? (
+        <div className="day-edit is-new">
+          <TimeForm
+            initial=""
+            busy={busy}
+            action="Adicionar"
+            onSubmit={(time) => salvarPonto((extra) => api.post('/api/punches', { date: day.date, time, ...extra }))}
+          />
+          <p className="muted small">Entrada ou saída é decidido pela ordem dos horários.</p>
+        </div>
+      ) : (
+        <button type="button" className="add-record" onClick={() => setEditing('new')}>+ Adicionar registro</button>
+      )}
+
+      <section className="day-type">
+        <button type="button" className="row-link" aria-expanded={editing === 'type'} onClick={() => toggle('type')}>
+          <span>
+            <strong>Tipo do dia</strong>
+            <small>{ov ? `${OVERRIDE_LABEL[ov.kind]}${ov.note ? ` · ${ov.note}` : ''}` : 'Normal. Toque para marcar folga, feriado, férias ou atestado'}</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+        {editing === 'type' && (
+          <>
+            <OverrideForm
+              date={day.date}
+              current={ov}
+              busy={busy}
+              onSave={(body) => run(async () => { await api.put(`/api/overrides/${day.date}`, body); setEditing(null); })}
+            />
+            {ov && (
+              <button type="button" className="link-btn danger" disabled={busy} onClick={() => run(async () => { await api.del(`/api/overrides/${day.date}`); setEditing(null); })}>
+                Voltar a ser um dia normal
+              </button>
+            )}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 
-function AddPunch({
-  date,
-  busy,
-  onAdd,
-}: {
-  date: string;
-  busy: boolean;
-  onAdd: (body: Record<string, unknown>) => void;
-}) {
-  const [time, setTime] = useState('');
-
-  function submit() {
-    if (!time) return;
-    onAdd({ date, time });
-    setTime('');
-  }
-
+function TimeForm({ initial, busy, action, onSubmit }: { initial: string; busy: boolean; action: string; onSubmit: (time: string) => void }) {
+  const [time, setTime] = useState(initial);
   return (
-    <div className="add-punch">
-      <span className="muted small">Novo ponto</span>
-      <input type="time" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} />
-      <button className="btn-secondary" disabled={busy || !time} onClick={submit}>
-        Adicionar
-      </button>
-    </div>
+    <form className="time-form" onSubmit={(e) => { e.preventDefault(); if (time) onSubmit(time); }}>
+      <input type="time" aria-label="Horário" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} autoFocus />
+      <button className="btn-primary" disabled={busy || !time || time === initial}>{action}</button>
+    </form>
   );
 }
 
