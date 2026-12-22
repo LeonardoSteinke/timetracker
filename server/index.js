@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +56,19 @@ app.get('/api/version', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ build: BUILD_ID });
 });
+
+// Teto por endereço para o resto da API. Folgado para o uso normal, inclusive a
+// fila offline sendo reenviada; saúde e versão ficam acima e não contam.
+app.use(
+  '/api',
+  rateLimit({
+    windowMs: 60 * 1000,
+    max: Number(process.env.API_RATE_LIMIT) || 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'muitos pedidos, aguarde um minuto' },
+  })
+);
 
 app.use('/api/auth', authRouter);
 app.use('/api/punches', punchesRouter);

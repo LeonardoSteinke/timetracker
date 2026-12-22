@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import db, { DEFAULT_MIN_BREAK, DEFAULT_SCHEDULE, DEFAULT_TOLERANCE } from './db.js';
 import { convitePorCodigo, marcarUsado } from './invites.js';
+import { avisar, falhasRecentes, MAX_FALHAS, registrarAcesso } from './security.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 16) {
@@ -119,6 +120,7 @@ router.post('/register', loginLimiter, (req, res) => {
   const ehMaster = isFirst || (!!REGISTRATION_CODE && code === REGISTRATION_CODE);
   const convite = ehMaster ? null : convitePorCodigo(code);
   if (!ehMaster && !convite) {
+    registrarAcesso(req, 'register_fail', username);
     return res.status(403).json({ error: 'código de cadastro inválido' });
   }
 
@@ -159,6 +161,8 @@ router.post('/register', loginLimiter, (req, res) => {
     throw e;
   }
 
+  registrarAcesso(req, 'register_ok', username);
+  avisar('Nova conta no TimeTracker', `${name} (@${username}) se cadastrou, de ${req.ip}.`);
   res.cookie(COOKIE, sign({ id, name, password_changed_at: 0 }), cookieOpts(req));
   res.json({ id, name, username, is_admin: ehMaster ? 1 : 0 });
 });
@@ -168,10 +172,20 @@ router.post('/login', loginLimiter, (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'dados inválidos' });
   const { username, password } = parsed.data;
 
+  if (falhasRecentes(req, username) >= MAX_FALHAS) {
+    registrarAcesso(req, 'login_blocked', username);
+    return res.status(429).json({ error: 'muitas tentativas, tente novamente em 15 minutos' });
+  }
+
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    registrarAcesso(req, 'login_fail', username);
+    if (falhasRecentes(req, username) === MAX_FALHAS) {
+      avisar('Tentativas de senha no TimeTracker', `${MAX_FALHAS} senhas erradas para @${username}, de ${req.ip}.`);
+    }
     return res.status(401).json({ error: 'usuário ou senha incorretos' });
   }
+  registrarAcesso(req, 'login_ok', username);
   res.cookie(COOKIE, sign(user), cookieOpts(req));
   res.json({ id: user.id, name: user.name, username: user.username, is_admin: user.is_admin });
 });
@@ -214,6 +228,7 @@ router.post('/password', requireAuth, (req, res) => {
   const agora = novaVersaoSenha(row.password_changed_at);
   db.prepare('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?')
     .run(hash, agora, req.user.id);
+  registrarAcesso(req, 'password_changed', req.user.username);
   // As outras sessões caem; esta continua, com um cookie emitido depois da troca.
   res.cookie(COOKIE, sign({ ...req.user, password_changed_at: agora }), cookieOpts(req));
   res.json({ ok: true });

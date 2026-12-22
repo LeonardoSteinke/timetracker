@@ -6,6 +6,7 @@ import { z } from 'zod';
 import db from '../db.js';
 import { requireAuth, requireAdmin, novaVersaoSenha } from '../auth.js';
 import { vagasUsadas } from '../invites.js';
+import { historico } from '../security.js';
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
@@ -27,6 +28,11 @@ function usuario(id) {
 }
 
 export const canAdminResetPassword = (requesterId, targetId) => requesterId !== targetId;
+
+/** Logins, falhas e cadastros mais recentes. */
+router.get('/access', (req, res) => {
+  res.json(historico());
+});
 
 /** Lista com o que a tela de administração mostra de cada um. */
 router.get('/users', (req, res) => {

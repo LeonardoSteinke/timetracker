@@ -1445,3 +1445,8 @@ select:focus-visible {
 .wd-balance.zero {
   color: var(--muted);
 }
+
+/* Histórico de acessos (admin). */
+.access-list { list-style: none; margin: 0; padding: 0; }
+.access-list li { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.access-list li.is-problem strong { color: var(--red); }
