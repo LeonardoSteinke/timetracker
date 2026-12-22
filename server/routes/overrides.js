@@ -59,11 +59,12 @@ router.put('/range', (req, res) => {
     return res.status(400).json({ error: 'jornada customizada exige minutos previstos' });
   }
 
-  const dates = eachDay(from, to);
-  if (dates.length > MAX_RANGE_DAYS) {
+  // checado antes de montar a lista, que cresce com o período pedido
+  if (to > addDays(from, MAX_RANGE_DAYS - 1)) {
     return res.status(400).json({ error: `período muito longo (máx. ${MAX_RANGE_DAYS} dias)` });
   }
 
+  const dates = eachDay(from, to);
   // a jornada que valia em cada dia, não a de hoje
   const settings = getSettings(req.user.id);
   const alvo = onlyWorkdays ? dates.filter((d) => scheduledFor(d, settings) > 0) : dates;

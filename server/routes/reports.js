@@ -1,10 +1,18 @@
 import express from 'express';
 import { requireAuth } from '../auth.js';
-import { localDateKey, localTimeKey, fmtMinutes } from '../time.js';
+import { isDateKey, localDateKey, localTimeKey, fmtMinutes } from '../time.js';
 import { getSettings, rangeSummaries, totalBalance, addDays } from '../summary.js';
 
 const router = express.Router();
 router.use(requireAuth);
+
+// a tela pede um mês por vez; um ano cobre qualquer exportação razoável
+const MAX_RANGE_DAYS = 366;
+
+/** Período válido, em ordem e curto o bastante para calcular dia a dia. */
+function periodoValido(from, to) {
+  return isDateKey(from) && isDateKey(to) && from <= to && to <= addDays(from, MAX_RANGE_DAYS - 1);
+}
 
 /** Início da semana que contém `dateKey`, respeitando week_start (0=dom,1=seg). */
 function weekStartOf(dateKey, weekStart) {
@@ -18,6 +26,9 @@ router.get('/week', (req, res) => {
   const settings = getSettings(req.user.id);
   const nowIso = new Date().toISOString();
   const todayKey = localDateKey(nowIso, settings.timezone);
+  if (req.query.start && !isDateKey(String(req.query.start))) {
+    return res.status(400).json({ error: 'data inválida' });
+  }
   const start = req.query.start
     ? weekStartOf(String(req.query.start), settings.week_start)
     : weekStartOf(todayKey, settings.week_start);
@@ -36,7 +47,8 @@ router.get('/range', (req, res) => {
   const nowIso = new Date().toISOString();
   const todayKey = localDateKey(nowIso, settings.timezone);
   const to = String(req.query.to || todayKey);
-  const from = String(req.query.from || addDays(to, -29));
+  const from = String(req.query.from || (isDateKey(to) ? addDays(to, -29) : ''));
+  if (!periodoValido(from, to)) return res.status(400).json({ error: 'período inválido' });
 
   const days = rangeSummaries(req.user.id, from, to, settings, nowIso);
   const worked = days.reduce((s, d) => s + d.workedMinutes, 0);
@@ -54,7 +66,7 @@ router.get('/day', (req, res) => {
   const settings = getSettings(req.user.id);
   const nowIso = new Date().toISOString();
   const date = String(req.query.date || localDateKey(nowIso, settings.timezone));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'data inválida' });
+  if (!isDateKey(date)) return res.status(400).json({ error: 'data inválida' });
 
   const [day] = rangeSummaries(req.user.id, date, date, settings, nowIso);
   day.punches = day.punches.map((p) => ({ ...p, time: localTimeKey(p.ts, settings.timezone) }));
@@ -66,7 +78,8 @@ router.get('/export.csv', (req, res) => {
   const settings = getSettings(req.user.id);
   const nowIso = new Date().toISOString();
   const to = String(req.query.to || localDateKey(nowIso, settings.timezone));
-  const from = String(req.query.from || addDays(to, -29));
+  const from = String(req.query.from || (isDateKey(to) ? addDays(to, -29) : ''));
+  if (!periodoValido(from, to)) return res.status(400).json({ error: 'período inválido' });
 
   const days = rangeSummaries(req.user.id, from, to, settings, nowIso);
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
