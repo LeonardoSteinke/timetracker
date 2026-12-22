@@ -161,7 +161,7 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
           )
         }
       >
-        Aplicar de {fmtDataLonga(from)} a {fmtDataLonga(to)}
+        Aplicar ao período
       </button>
 
       <button

@@ -1050,3 +1050,29 @@ input[type='time'], input[type='date'] {
 }
 input[type='time']::-webkit-date-and-time-value,
 input[type='date']::-webkit-date-and-time-value { margin:0; min-height:1.2em; text-align:center; }
+
+/* ─── Ritmo único de espaçamento ────────────────────────────────────────────────
+   16px nas laterais (mesma linha do título), 12px entre blocos, 16px dentro dos
+   cartões; campos e botões com 48px. */
+.app-header { min-height:calc(64px + env(safe-area-inset-top)); }
+@media (max-width:859px) {
+  .app-header ~ .page { padding:16px 16px 28px; }
+  .app-header ~ .page:not(.timeline-page):not(.dashboard-page) { gap:12px; }
+}
+.card, .total-card { padding:16px; border-radius:16px; }
+html[data-theme] .card { border-radius:16px; }
+.card-title-row { align-items:center; gap:12px; }
+.card-title-row .link-btn { min-height:32px; margin:-4px 0; padding:4px 0; }
+.schedule-version > * { padding-left:12px; padding-right:12px; }
+input:not([type='checkbox']):not([type='radio']), select { min-height:48px; }
+.field select, .field input, .form select, .form input:not([type='checkbox']) { min-height:48px; }
+.sheet .sheet-time { height:56px; }
+.btn-primary, .btn-secondary { min-height:48px; }
+.user-actions { display:flex; flex-wrap:wrap; column-gap:16px; row-gap:0; margin-top:4px; }
+.user-actions .link-btn { min-height:40px; margin:0; padding:4px 0; }
+.theme-intro { margin:0; font-size:var(--fs-sm); line-height:1.5; }
+.theme-section { margin:8px 0 0; }
+.theme-grid { gap:10px; }
+.theme-option { min-height:0; padding:12px; }
+@media (max-width:420px) { .theme-preview { height:72px; } }
+.view-option .theme-preview { height:88px; }
