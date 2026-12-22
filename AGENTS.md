@@ -8,16 +8,17 @@ O TimeTracker é um PWA self-hosted para registro de ponto e banco de horas. O f
 
 - Entrada: `web/src/main.tsx`; autenticação global: `web/src/auth.tsx`.
 - Rotas e menu inferior: `web/src/App.tsx`.
+- Linha do tempo: `web/src/timeline.ts` (montagem, testada em `web/test/`) e `pages/TimelineView.tsx`.
 - Telas: `web/src/pages/`; configurações são subrotas em `pages/Settings/`.
 - API tipada: `web/src/api.ts`; cálculos e formatação: `web/src/util.ts`.
 - Offline: `web/src/offline.ts` mantém cache e fila local idempotente.
 - PWA/instalação/push: `web/src/install.tsx`, `push.ts` e `version.ts`.
-- O CSS é global e dividido em três folhas, carregadas pelo `index.html`:
-  - `web/public/base.css`: componentes, layout e responsividade de todos os temas; sempre ativa. **Estilo de componente novo vai aqui, uma vez só**, usando só variáveis (`--bg`, `--text`, `--indigo`...).
-  - `web/src/styles.css`: tokens e visual dos temas modernos (Tempo, Terminal, Editorial, Nocturno).
-  - `web/public/original-theme.css`: tokens do tema Original e a compatibilidade com elementos que só os modernos mostram.
+- O CSS é global e dividido em duas folhas, carregadas pelo `index.html`:
+  - `web/public/base.css`: componentes, layout e responsividade dos dois temas; sempre ativa. **Estilo de componente novo vai aqui, uma vez só**, usando só variáveis (`--bg`, `--text`, `--indigo`...).
+  - `web/src/styles.css`: cores dos temas (Nocturno, o padrão, no `:root`; Petróleo) e a visualização em linha do tempo.
   - Tamanho de fonte, canto e espaçamento usam as escalas do topo da `base.css` (`--fs-*`, `--radius-*`, `--space-*`); `--fs-label` (11,5 px) é o menor texto permitido. Tema muda cor por variável (`--on-strong`, `--shadow-ink`, `--card-pos`...), nunca com cor fixa dentro de um componente.
-  `src/theme.ts` liga só uma das duas folhas de tema por vez. A base fica em `public/` porque o Vite juntaria tudo de `src/` num CSS só.
+  `src/theme.ts` guarda o tema (`data-theme`) e a visualização da tela Hoje (`data-view`: linha do tempo ou painel). A base fica em `public/` porque o Vite juntaria tudo de `src/` num CSS só.
+
 
 O shell reserva espaço para a navegação inferior fixa. A barra considera `env(safe-area-inset-bottom)` e as páginas consideram o safe area superior. A largura útil padrão é `--maxw: 560px`; regras para 420 px e 350 px tratam celulares estreitos. Ao criar uma tela, use `.page` como raiz e não aplique uma segunda compensação para o menu inferior.
 
@@ -44,5 +45,5 @@ O estado persistente de produção é o SQLite em `data/`. Nunca altere a regra 
 ## Verificação
 
 Antes de concluir mudanças, rode `cd server && npm test` e
-`cd web && npm run build`. Confira visualmente as larguras de 320, 360, 390 e
+`cd web && npm test && npm run build`. Confira visualmente as larguras de 320, 360, 390 e
 560 px e os modos claro/escuro quando mexer em CSS.

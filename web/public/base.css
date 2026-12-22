@@ -1,8 +1,8 @@
 /*
  * Componentes compartilhados por todos os temas: layout, telas e estados.
  * Carregada sempre, antes da folha do tema (index.html). Aqui só se usa
- * variável (--bg, --text, --indigo...): cores, fonte e o visual próprio de
- * cada tema ficam em src/styles.css (temas modernos) e public/original-theme.css.
+ * variável (--bg, --text, --indigo...): cores, fonte e acabamento ficam em
+ * src/styles.css.
  * Componente novo entra aqui, uma vez só.
  *
  * Fica em public/ porque o Vite juntaria tudo de src/ num CSS só, e a folha

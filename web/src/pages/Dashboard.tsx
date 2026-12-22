@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, Punch, PunchKind, TodayResponse } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
+import { readView } from '../theme';
+import TimelineView from './TimelineView';
 import {
   cacheToday,
   descartar,
@@ -272,6 +274,44 @@ export default function Dashboard() {
   const tol = 0; // saldo do dia exibido "cru"; tolerância aparece no total/relatórios
   void tol;
 
+  const confirmacao = pending && (
+    <ConfirmPunch
+      kind={pending}
+      date={view.today.date}
+      time={pendingTime}
+      busy={busy}
+      onTime={setPendingTime}
+      onCancel={() => setPending(null)}
+      onConfirm={confirmPunch}
+    />
+  );
+
+  if (readView() === 'linha') {
+    return (
+      <>
+        <TimelineView
+          date={view.today.date}
+          timezone={view.timezone}
+          punches={punches}
+          nowMs={now}
+          workedSec={live.workedSec}
+          pauseSec={live.abertoSec}
+          expected={expected}
+          remaining={remaining}
+          onBreak={noIntervalo}
+          totalBalance={view.totalBalance}
+          todayBalance={view.today.balance}
+          stale={semRede}
+          busy={busy}
+          error={error}
+          onPunch={ask}
+          onChanged={load}
+        />
+        {confirmacao}
+      </>
+    );
+  }
+
   return (
     <div className="page dashboard-page">
       <header className="page-header">
@@ -342,17 +382,7 @@ export default function Dashboard() {
         </p>
       </section>
 
-      {pending && (
-        <ConfirmPunch
-          kind={pending}
-          date={view.today.date}
-          time={pendingTime}
-          busy={busy}
-          onTime={setPendingTime}
-          onCancel={() => setPending(null)}
-          onConfirm={confirmPunch}
-        />
-      )}
+      {confirmacao}
 
       {error && <div className="error">{error}</div>}
 
