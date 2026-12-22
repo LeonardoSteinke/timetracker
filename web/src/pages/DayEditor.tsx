@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
 import { dayjs, fmtMin, fmtSigned, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
 import { ScreenHeader } from '../header';
+import PunchSheet from '../components/PunchSheet';
 
 // O tipo vem da posição do ponto no dia (entrada, saída, entrada, saída…), não
 // de uma escolha — por isso aqui só se edita o horário.
@@ -20,7 +21,8 @@ export default function DayEditor() {
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState<number | 'new' | 'type' | null>(null);
+  const [params] = useSearchParams();
+  const [editing, setEditing] = useState<number | 'new' | 'type' | null>(Number(params.get('editar')) || null);
 
   const load = useCallback(async () => {
     try {
@@ -80,6 +82,8 @@ export default function DayEditor() {
   const semana = WEEKDAYS_LONG[day.weekday];
   const titulo = `${semana.slice(0, 3)}, ${dayjs(day.date).format('D MMM')}`;
   const toggle = (alvo: typeof editing) => setEditing((atual) => (atual === alvo ? null : alvo));
+  const emEdicao = day.punches.find((p) => p.id === editing);
+  const fechar = () => { setEditing(null); setError(''); };
 
   return (
     <div className="page day-page">
@@ -116,37 +120,16 @@ export default function DayEditor() {
                 <li className="tl-row">
                   <span className="tl-time">{p.time}</span>
                   <span className="tl-rail"><span className="tl-dot" /></span>
-                  <span className="tl-event">
+                  <button
+                    type="button"
+                    className="tl-event punch-button"
+                    aria-label={`Editar ${KIND_LABEL[p.kind]} das ${p.time}`}
+                    onClick={() => setEditing(p.id)}
+                  >
                     <span>{KIND_LABEL[p.kind]}</span>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-expanded={editing === p.id}
-                      aria-label={`Editar ${KIND_LABEL[p.kind]} das ${p.time}`}
-                      onClick={() => toggle(p.id)}
-                    >
-                      editar
-                    </button>
-                  </span>
+                    <i aria-hidden="true">›</i>
+                  </button>
                 </li>
-                {editing === p.id && (
-                  <li className="day-edit">
-                    <TimeForm
-                      initial={p.time ?? ''}
-                      busy={busy}
-                      action="Salvar"
-                      onSubmit={(time) => salvarPonto((extra) => api.patch(`/api/punches/${p.id}`, { date: day.date, time, ...extra }))}
-                    />
-                    <button
-                      type="button"
-                      className="link-btn danger"
-                      disabled={busy}
-                      onClick={() => confirm('Remover este registro?') && run(() => api.del(`/api/punches/${p.id}`))}
-                    >
-                      Excluir registro
-                    </button>
-                  </li>
-                )}
                 {prox && (
                   <li className={`tl-row tl-segment is-${pausa ? 'break' : 'work'}`} style={{ height: Math.min(96, Math.max(34, minutos * 0.35)) }}>
                     <span /><span className="tl-rail" /><span>{fmtMin(minutos)}{pausa ? ' de intervalo' : ''}</span>
@@ -158,18 +141,29 @@ export default function DayEditor() {
         </ol>
       )}
 
-      {editing === 'new' ? (
-        <div className="day-edit is-new">
-          <TimeForm
-            initial=""
-            busy={busy}
-            action="Adicionar"
-            onSubmit={(time) => salvarPonto((extra) => api.post('/api/punches', { date: day.date, time, ...extra }))}
-          />
-          <p className="muted small">Entrada ou saída é decidido pela ordem dos horários.</p>
-        </div>
-      ) : (
-        <button type="button" className="add-record" onClick={() => setEditing('new')}>+ Adicionar registro</button>
+      <button type="button" className="add-record" onClick={() => setEditing('new')}>+ Adicionar registro</button>
+
+      {emEdicao && (
+        <PunchSheet
+          key={emEdicao.id}
+          title={`${KIND_LABEL[emEdicao.kind]} das ${emEdicao.time}`}
+          initial={emEdicao.time ?? ''}
+          busy={busy}
+          error={error}
+          onClose={fechar}
+          onSave={(time) => salvarPonto((extra) => api.patch(`/api/punches/${emEdicao.id}`, { date: day.date, time, ...extra }))}
+          onDelete={() => run(async () => { await api.del(`/api/punches/${emEdicao.id}`); setEditing(null); })}
+        />
+      )}
+      {editing === 'new' && (
+        <PunchSheet
+          title="Novo registro"
+          initial=""
+          busy={busy}
+          error={error}
+          onClose={fechar}
+          onSave={(time) => salvarPonto((extra) => api.post('/api/punches', { date: day.date, time, ...extra }))}
+        />
       )}
 
       <section className="day-type">
@@ -197,16 +191,6 @@ export default function DayEditor() {
         )}
       </section>
     </div>
-  );
-}
-
-function TimeForm({ initial, busy, action, onSubmit }: { initial: string; busy: boolean; action: string; onSubmit: (time: string) => void }) {
-  const [time, setTime] = useState(initial);
-  return (
-    <form className="time-form" onSubmit={(e) => { e.preventDefault(); if (time) onSubmit(time); }}>
-      <input type="time" aria-label="Horário" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} autoFocus />
-      <button className="btn-primary" disabled={busy || !time || time === initial}>{action}</button>
-    </form>
   );
 }
 
