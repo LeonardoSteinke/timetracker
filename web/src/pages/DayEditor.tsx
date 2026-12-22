@@ -170,7 +170,7 @@ export default function DayEditor() {
         <button type="button" className="row-link" aria-expanded={editing === 'type'} onClick={() => toggle('type')}>
           <span>
             <strong>Tipo do dia</strong>
-            <small>{ov ? `${OVERRIDE_LABEL[ov.kind]}${ov.note ? ` · ${ov.note}` : ''}` : 'Normal. Toque para marcar folga, feriado, férias ou atestado'}</small>
+            <small>{ov ? `${OVERRIDE_LABEL[ov.kind]}${ov.note && ov.note !== OVERRIDE_LABEL[ov.kind] ? ` · ${ov.note}` : ''}` : 'Normal. Toque para marcar folga, feriado, férias ou atestado'}</small>
           </span>
           <span aria-hidden="true">›</span>
         </button>

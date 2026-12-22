@@ -1076,3 +1076,8 @@ input:not([type='checkbox']):not([type='radio']), select { min-height:48px; }
 .theme-option { min-height:0; padding:12px; }
 @media (max-width:420px) { .theme-preview { height:72px; } }
 .view-option .theme-preview { height:88px; }
+
+/* O iOS deixa o valor colado no topo quando o campo é mais alto que o texto. */
+input[type='time'], input[type='date'] { display:flex; align-items:center; justify-content:center; padding-top:0; padding-bottom:0; }
+input[type='time']::-webkit-date-and-time-value,
+input[type='date']::-webkit-date-and-time-value { flex:1; min-height:0; line-height:1.2; }
