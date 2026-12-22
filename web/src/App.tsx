@@ -114,8 +114,12 @@ export default function App() {
   return (
     <div className="app-shell">
       <main className="app-main">
+        {/* faixa sólida: no iPhone o desfoque do sistema cai sobre ela, não sobre a tela */}
+        <header className="app-header">
+          <span className="app-header-title">TimeTracker</span>
+          <ConnectionStatus userId={user.id} />
+        </header>
         <InstallBanner />
-        <ConnectionStatus userId={user.id} />
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/semana" element={<Week />} />

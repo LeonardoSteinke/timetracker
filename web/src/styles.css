@@ -877,12 +877,24 @@ html[data-theme='petroleo'] .state-working .status-pill i { background:#f2c46d; 
 }
 
 /* ─── Visualização em linha do tempo ───────────── */
-/* Na linha do tempo o "Online" não aparece. Ele é quem reserva a área do relógio
-   do iPhone, então a página precisa reservá-la quando ele some. */
-.sync-status:not(.is-offline):not(.is-pending):not(.is-syncing):has(+ .timeline-page) { display:none; }
-.sync-status:not(.is-offline):not(.is-pending):not(.is-syncing) + .timeline-page { padding-top:calc(22px + env(safe-area-inset-top)); }
+/* Cabeçalho fixo. O selo de conexão mora nele e só aparece quando há algo a
+   dizer (sem conexão, pendência ou erro). */
+.app-header {
+  position:sticky; top:0; z-index:15; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-height:calc(60px + env(safe-area-inset-top)); padding:calc(14px + env(safe-area-inset-top)) 16px 10px;
+  background:var(--bg); border-bottom:1px solid var(--border);
+}
+.app-header-title { font-family:var(--ui-heading-font); font-size:var(--fs-lg); font-weight:700; }
+.app-header .sync-status { margin:0; }
+.sync-status.is-online:not(:has(.sync-retry)) { display:none; }
+.app-header ~ .install-banner { margin-top:12px; }
+@media (max-width:859px) { .app-header ~ .page { padding-top:18px; } }
+@media (min-width:860px) {
+  .app-header { position:static; justify-content:flex-end; min-height:0; padding:12px 34px 0; border:0; background:none; }
+  .app-header-title { display:none; }
+}
 .timeline-page {
-  min-height:calc(100dvh - var(--nav-h) - 8px - env(safe-area-inset-bottom));
+  min-height:calc(100dvh - var(--nav-h) - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   font-variant-numeric:tabular-nums;
 }
 .tl-date { color:var(--muted); font-size:var(--fs-md); }
