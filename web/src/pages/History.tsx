@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, DaySummary, OverrideKind, RangeReport, Settings } from '../api';
+import { api, DaySummary, OverrideKind, RangeReport, Settings, TodayResponse } from '../api';
+import { hojePendente, rotuloExcecao, tom } from '../views';
 import { fmtMin, fmtSigned, fmtHora, WEEKDAYS, WEEKDAYS_LONG, fmtDataLonga, dayjs, OVERRIDE_LABEL } from '../util';
 import { ScreenHeader, Stepper } from '../header';
 
@@ -10,7 +11,10 @@ export default function History() {
   const [total, setTotal] = useState<number | null>(null);
 
   const loadTotal = useCallback(() => {
-    api.get<{ totalBalance: number }>('/api/reports/total').then((r) => setTotal(r.totalBalance));
+    // o total do servidor já desconta o dia de hoje inteiro, mesmo antes da entrada
+    api.get<TodayResponse>('/api/punches/today').then((r) =>
+      setTotal(r.totalBalance - (hojePendente(r.today, Date.now()) ? r.today.balance : 0))
+    );
   }, []);
 
   useEffect(() => {
@@ -240,12 +244,12 @@ function CalendarView({ total, onBalanceChanged }: { total: number | null; onBal
 
       <section className="summary">
         <div>
-          <b className={(total ?? 0) < 0 ? 'neg' : 'pos'}>{total === null ? '…' : fmtSigned(total)}</b>
+          <b className={tom(total ?? 0)}>{total === null ? '…' : fmtSigned(total)}</b>
           <span>banco de horas</span>
         </div>
         <div>
           <b>{days ? fmtMin(worked) : '…'}</b>
-          <span>de {fmtMin(expected)} no mês</span>
+          <span>{expected ? `de ${fmtMin(expected)} ${month.isSame(dayjs(), 'month') ? 'até hoje' : 'no mês'}` : 'sem jornada no mês'}</span>
         </div>
       </section>
 
@@ -289,16 +293,17 @@ function CalendarView({ total, onBalanceChanged }: { total: number | null; onBal
           <span className="peek-text">
             <strong>{WEEKDAYS_LONG[dia.weekday]}, {d2(escolhido)}</strong>
             <small>
-              {dia.punches.length
+              {[dia.punches.length
                 ? `${fmtHora(dia.punches[0].ts)} – ${dia.open ? (escolhido === today ? 'agora' : 'sem saída') : fmtHora(dia.punches[dia.punches.length - 1].ts)}`
-                : 'sem registro'}
-              {dia.breakMinutes > 0 && ` · ${fmtMin(dia.breakMinutes)} de intervalo`}
-              {dia.override && ` · ${OVERRIDE_LABEL[dia.override.kind]}`}
-              {dia.scheduleStart != null && ' · nova jornada'}
+                : dia.override ? '' : 'sem registro',
+                dia.breakMinutes > 0 ? `${fmtMin(dia.breakMinutes)} de intervalo` : '',
+                rotuloExcecao(dia.override),
+                dia.scheduleStart != null ? 'nova jornada' : '',
+              ].filter(Boolean).join(' · ')}
             </small>
           </span>
           {dia.counted && escolhido !== today && (
-            <em className={dia.balance < 0 ? 'neg' : 'pos'}>{fmtSigned(dia.balance)}</em>
+            <em className={tom(dia.balance)}>{fmtSigned(dia.balance)}</em>
           )}
           <span aria-hidden="true">›</span>
         </Link>

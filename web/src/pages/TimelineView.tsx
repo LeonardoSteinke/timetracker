@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
-import type { Punch, PunchKind } from '../api';
+import type { DayOverride, Punch, PunchKind } from '../api';
+import { rotuloExcecao } from '../views';
 import { buildTimeline, type TimelineRow } from '../timeline';
-import { dayjs, fmtClock, fmtMin, fmtSigned, horaNoFuso } from '../util';
+import { dayjs, fmtClock, fmtMin, fmtSigned, horaNoFuso, OVERRIDE_LABEL } from '../util';
 
 const ROTULO: Record<PunchKind, string> = { clock_in: 'Entrada', clock_out: 'Saída' };
 
 export default function TimelineView({
   date, timezone, punches, nowMs, workedSec, pauseSec, expected, remaining, onBreak,
-  totalBalance, todayBalance, stale, busy, error, onPunch, onChanged,
+  totalBalance, todayBalance, override, stale, busy, error, onPunch, onChanged,
 }: {
   date: string;
   timezone: string;
@@ -20,6 +21,7 @@ export default function TimelineView({
   onBreak: boolean;
   totalBalance: number;
   todayBalance: number;
+  override: DayOverride | null;
   stale: boolean;
   busy: boolean;
   error: string;
@@ -31,6 +33,8 @@ export default function TimelineView({
   const trabalhado = workedSec / 60;
   const cumprida = expected > 0 && trabalhado >= expected;
   const aberto = t.mode === 'working' || t.mode === 'break';
+  const excecao = rotuloExcecao(override);
+  const alem = expected > 0 && trabalhado - expected >= 1 ? ` ${fmtMin(trabalhado - expected)} além dela.` : '';
 
   let destaque: string;
   let legenda: string;
@@ -44,21 +48,21 @@ export default function TimelineView({
     legenda = 'saída prevista';
     linha = `Faltam ${fmtMin(Math.ceil(Math.max(0, expected - trabalhado)))} para fechar as ${fmtMin(expected)} de hoje.`;
   } else if (t.mode === 'empty') {
-    destaque = expected > 0 ? fmtMin(expected) : 'Livre';
-    legenda = expected > 0 ? 'de jornada hoje' : 'sem jornada hoje';
-    linha = 'Nenhum registro ainda.';
+    destaque = expected > 0 ? fmtMin(expected) : override ? OVERRIDE_LABEL[override.kind] : 'Livre';
+    legenda = expected > 0 ? 'de jornada hoje' : override ? 'hoje' : 'sem jornada hoje';
+    linha = override && excecao !== OVERRIDE_LABEL[override.kind] ? `${excecao}. Nenhum registro ainda.` : 'Nenhum registro ainda.';
   } else {
     destaque = fmtMin(trabalhado);
     legenda = 'trabalhadas hoje';
     linha = expected === 0
-      ? 'Hoje não há jornada prevista.'
+      ? `${excecao || 'Sem jornada hoje'}: o que você trabalhar entra como saldo.`
       : cumprida
-        ? 'Jornada cumprida.'
+        ? `Jornada cumprida.${alem}`
         : `Faltaram ${fmtMin(Math.ceil(expected - trabalhado))} para as ${fmtMin(expected)}.`;
   }
 
   // Com o dia aberto o saldo de hoje ainda é parcial: fica de fora da conta.
-  const parcial = aberto && !cumprida;
+  const parcial = (aberto || t.mode === 'empty') && expected > 0 && !cumprida;
   const banco = parcial ? totalBalance - todayBalance : totalBalance;
 
   async function acaoPendente(p: Punch) {

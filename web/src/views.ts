@@ -1,5 +1,6 @@
 /** Contas das telas Semana e Histórico, fora do React para poderem ser testadas. */
-import type { DaySummary } from './api';
+import type { DayOverride, DaySummary } from './api';
+import { fmtMin, OVERRIDE_LABEL } from './util';
 
 export type Escala = { de: number; ate: number };
 
@@ -25,23 +26,47 @@ export function trechos(minutos: number[], agora: number | null): [number, numbe
   return out;
 }
 
+/** Passando disso fora, não é mais intervalo: o dia acabou (mesmo teto da tela Hoje). */
+const TETO_INTERVALO_MS = 2 * 60 * 60 * 1000;
+
 /**
- * Saldo da semana. Hoje só entra depois de resolvido (saída batida ou jornada
- * cumprida): antes disso o dia ainda "deve" horas que estão por vir.
+ * Hoje ainda em aberto: pede jornada, não foi cumprida e a pessoa não chegou,
+ * está trabalhando ou está no intervalo. Enquanto isso o "falta" de hoje não é
+ * dívida, e nenhuma tela deve somá-lo ao saldo.
  */
-export function saldoSemana(dias: DaySummary[], hoje: string): { minutos: number; ateOntem: boolean } {
+export function hojePendente(
+  d: Pick<DaySummary, 'expectedMinutes' | 'workedMinutes' | 'open' | 'punches'>,
+  agoraMs: number
+): boolean {
+  if (d.expectedMinutes <= 0 || d.workedMinutes >= d.expectedMinutes) return false;
+  if (d.open || d.punches.length === 0) return true;
+  const ultimo = Math.max(...d.punches.map((p) => Date.parse(p.ts)));
+  return agoraMs - ultimo <= TETO_INTERVALO_MS;
+}
+
+export function saldoSemana(dias: DaySummary[], hoje: string, agoraMs: number): { minutos: number; ateOntem: boolean } {
   let minutos = 0;
   let ateOntem = false;
   for (const d of dias) {
-    const pendente =
-      d.date === hoje &&
-      d.workedMinutes < d.expectedMinutes &&
-      (d.open || d.workedMinutes === 0);
-    if (pendente) ateOntem = true;
+    if (d.date === hoje && hojePendente(d, agoraMs)) ateOntem = true;
     else if (d.counted) minutos += d.balance;
   }
   return { minutos, ateOntem };
 }
+
+/** "Feriado · Natal"; a observação some quando só repete o nome do tipo. */
+export function rotuloExcecao(ov: Pick<DayOverride, 'kind' | 'note' | 'expected'> | null): string {
+  if (!ov) return '';
+  const nome = OVERRIDE_LABEL[ov.kind];
+  const nota = ov.note?.trim();
+  const partes = [nome];
+  if (ov.kind === 'custom' && ov.expected != null) partes.push(fmtMin(ov.expected));
+  if (nota && nota.toLowerCase() !== nome.toLowerCase()) partes.push(nota);
+  return partes.join(' · ');
+}
+
+/** Classe de cor de um saldo; zero fica neutro. */
+export const tom = (minutos: number) => (Math.trunc(minutos) > 0 ? 'pos' : Math.trunc(minutos) < 0 ? 'neg' : '');
 
 /** 'HH:MM' + minutos, sem passar para o dia vizinho. */
 export function somarMinutos(hora: string, delta: number): string {
