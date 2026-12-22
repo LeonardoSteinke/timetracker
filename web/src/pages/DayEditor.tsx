@@ -4,6 +4,7 @@ import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
 import { dayjs, fmtMin, fmtSigned, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
 import { ScreenHeader } from '../header';
 import PunchSheet from '../components/PunchSheet';
+import { hojePendente, rotuloExcecao, tom } from '../views';
 
 // O tipo vem da posição do ponto no dia (entrada, saída, entrada, saída…), não
 // de uma escolha — por isso aqui só se edita o horário.
@@ -92,12 +93,20 @@ export default function DayEditor() {
       <section className="day-hero">
         <b>{fmtMin(day.workedMinutes)}</b>
         <span>
-          de {fmtMin(day.expectedMinutes)}
-          {day.date === data.today && day.open ? <em>em andamento</em> : (
-            <em className={day.balance < 0 ? 'neg' : 'pos'}>{fmtSigned(day.balance)}</em>
+          {day.expectedMinutes > 0 ? `de ${fmtMin(day.expectedMinutes)}` : rotuloExcecao(ov) || (day.counted ? 'sem jornada' : '')}
+          {day.date === data.today && (day.open || hojePendente(day, Date.now())) ? (
+            <em>{day.punches.length ? 'em andamento' : 'a cumprir'}</em>
+          ) : (
+            day.counted && <em className={tom(day.balance)}>{fmtSigned(day.balance)}</em>
           )}
         </span>
       </section>
+
+      {day.open && day.date !== data.today && (
+        <p className="day-warning" role="status">
+          Falta a saída deste dia: o trecho depois de {day.punches[day.punches.length - 1].time} não está contando.
+        </p>
+      )}
 
       {day.scheduleStart != null && (
         <p className="muted small">
@@ -170,7 +179,7 @@ export default function DayEditor() {
         <button type="button" className="row-link" aria-expanded={editing === 'type'} onClick={() => toggle('type')}>
           <span>
             <strong>Tipo do dia</strong>
-            <small>{ov ? `${OVERRIDE_LABEL[ov.kind]}${ov.note && ov.note !== OVERRIDE_LABEL[ov.kind] ? ` · ${ov.note}` : ''}` : 'Normal. Toque para marcar folga, feriado, férias ou atestado'}</small>
+            <small>{ov ? rotuloExcecao(ov) : 'Normal. Toque para marcar folga, feriado, férias ou atestado'}</small>
           </span>
           <span aria-hidden="true">›</span>
         </button>

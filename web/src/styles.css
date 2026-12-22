@@ -1081,3 +1081,5 @@ input:not([type='checkbox']):not([type='radio']), select { min-height:48px; }
 input[type='time'], input[type='date'] { display:flex; align-items:center; justify-content:center; padding-top:0; padding-bottom:0; }
 input[type='time']::-webkit-date-and-time-value,
 input[type='date']::-webkit-date-and-time-value { flex:1; min-height:0; line-height:1.2; }
+
+.day-warning { margin:0; padding:10px 12px; border:1px solid var(--amber); border-radius:12px; font-size:var(--fs-sm); }

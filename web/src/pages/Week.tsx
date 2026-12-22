@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, DaySummary, WeekReport } from '../api';
-import { dayjs, fmtHora, fmtMin, fmtSigned, OVERRIDE_LABEL, WEEKDAYS } from '../util';
+import { dayjs, fmtHora, fmtMin, fmtSigned, WEEKDAYS } from '../util';
 import { ScreenHeader, Stepper } from '../header';
-import { escala, posicao, saldoSemana, trechos, type Escala } from '../views';
+import { escala, hojePendente, posicao, rotuloExcecao, saldoSemana, tom, trechos, type Escala } from '../views';
 
 /** Minutos desde a meia-noite, no relógio do aparelho. */
 const minutoDe = (iso: string) => {
@@ -36,7 +36,7 @@ export default function Week() {
   const agora = minutoDe(new Date().toISOString());
   const todos = report.days.flatMap((d) => d.punches.map((p) => minutoDe(p.ts)));
   const faixa = escala(todos);
-  const saldo = saldoSemana(report.days, hoje);
+  const saldo = saldoSemana(report.days, hoje, Date.now());
   const { worked, expected } = report.totals;
   const mover = (dias: number) => setStart(dayjs(report.start).add(dias, 'day').format('YYYY-MM-DD'));
   const fim = dayjs(report.end);
@@ -52,14 +52,14 @@ export default function Week() {
       <section className="summary" aria-label="Horas da semana">
         <div>
           <b>{fmtMin(worked)}</b>
-          <span>de {fmtMin(expected)}{report.start <= hoje && hoje < report.end && ' até hoje'}</span>
+          <span>{expected ? `de ${fmtMin(expected)}${report.start <= hoje && hoje < report.end ? ' até hoje' : ''}` : 'sem jornada prevista'}</span>
         </div>
         <div>
-          <b className={saldo.minutos < 0 ? 'neg' : 'pos'}>{fmtSigned(saldo.minutos)}</b>
+          <b className={tom(saldo.minutos)}>{fmtSigned(saldo.minutos)}</b>
           <span>{saldo.ateOntem ? 'saldo até ontem' : 'saldo da semana'}</span>
         </div>
       </section>
-      <div className="meter"><i style={{ width: `${expected ? Math.min(100, (worked / expected) * 100) : 0}%` }} /></div>
+      {expected > 0 && <div className="meter"><i style={{ width: `${Math.min(100, (worked / expected) * 100)}%` }} /></div>}
 
       <div className="wk-scale" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
@@ -82,7 +82,7 @@ function WeekRow({ d, hoje, agora, faixa }: { d: DaySummary; hoje: string; agora
   const tem = d.punches.length > 0;
   // dia sem ponto que ainda vai chegar, ou que não pede trabalho: linha curta
   const curto = !tem && (d.date > hoje || d.expectedMinutes === 0);
-  const excecao = d.override ? `${OVERRIDE_LABEL[d.override.kind]}${d.override.note ? ` · ${d.override.note}` : ''}` : '';
+  const excecao = rotuloExcecao(d.override);
   const nova = d.scheduleStart != null ? ' · nova jornada' : '';
   const dia = (
     <span className="wk-day">
@@ -109,8 +109,8 @@ function WeekRow({ d, hoje, agora, faixa }: { d: DaySummary; hoje: string; agora
   const horario = tem
     ? `${fmtHora(d.punches[0].ts)} – ${d.open ? (isToday ? 'agora' : 'sem saída') : fmtHora(d.punches[d.punches.length - 1].ts)}`
     : 'sem registro';
-  // hoje ainda em curso mostra o trabalhado; dia fechado mostra o saldo
-  const emCurso = isToday && d.workedMinutes < d.expectedMinutes && (d.open || !tem);
+  // hoje ainda em curso mostra o trabalhado; dia resolvido mostra o saldo
+  const emCurso = isToday && (hojePendente(d, Date.now()) || (d.open && d.expectedMinutes === 0));
 
   return (
     <Link to={`/dia/${d.date}`} className={`wk-row${isToday ? ' is-today' : ''}`}>
@@ -124,7 +124,7 @@ function WeekRow({ d, hoje, agora, faixa }: { d: DaySummary; hoje: string; agora
         </span>
         <span className="wk-note">{horario}{excecao && ` · ${excecao}`}{nova}</span>
       </span>
-      <em className={emCurso ? 'now' : d.balance < 0 ? 'neg' : 'pos'}>
+      <em className={emCurso ? 'now' : tom(d.balance)}>
         {emCurso ? fmtMin(d.workedMinutes) : fmtSigned(d.balance)}
       </em>
     </Link>

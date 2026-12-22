@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { hojePendente, tom } from '../views';
 import { api, Punch, PunchKind, TodayResponse } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
@@ -254,6 +255,8 @@ export default function Dashboard() {
   const intervaloSec = live.breakSec + (noIntervalo ? live.abertoSec : 0);
   const faltaIntervalo = Math.max(0, minimoIntervalo - live.abertoSec / 60);
   const dayBalance = workedMin - expected;
+  const pendente = hojePendente({ ...view.today, workedMinutes: workedMin, open: live.state === 'working' }, now);
+  const bancoResolvido = view.totalBalance - (pendente ? view.today.balance : 0);
   // Quanto falta para a jornada fechar a partir de agora. Com a flag ligada,
   // quem ainda não completou o intervalo mínimo vê esse tempo somado — o
   // intervalo vai acontecer de qualquer jeito, e nunca pode ser mais curto que
@@ -301,6 +304,7 @@ export default function Dashboard() {
           onBreak={noIntervalo}
           totalBalance={view.totalBalance}
           todayBalance={view.today.balance}
+          override={view.today.override}
           stale={semRede}
           busy={busy}
           error={error}
@@ -343,8 +347,8 @@ export default function Dashboard() {
             </span>
           </div>
           <div>
-            <span className={`mini-value ${dayBalance >= 0 ? 'pos' : 'neg'}`}>
-              {expected > 0 || workedMin > 0 ? fmtSigned(dayBalance) : '—'}
+            <span className={`mini-value ${punches.length && !pendente ? tom(dayBalance) : ''}`}>
+              {punches.length > 0 ? fmtSigned(dayBalance) : '—'}
             </span>
             <span className="mini-label">saldo dia</span>
           </div>
@@ -390,7 +394,7 @@ export default function Dashboard() {
         <div className="card-title-row">
           <h3>Registros de hoje</h3>
           <span className="badge" title={semRede ? 'último valor sincronizado' : undefined}>
-            saldo total {fmtSigned(view.totalBalance)}
+            {pendente ? 'até ontem' : 'saldo total'} {fmtSigned(bancoResolvido)}
             {semRede && '*'}
           </span>
         </div>

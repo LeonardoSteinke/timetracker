@@ -36,22 +36,22 @@ test('trecho aberto vai até agora; sem agora (dia passado) fica de fora', () =>
   assert.deepEqual(trechos([h(9), h(12), h(13)], null), [[h(9), h(12)]]);
 });
 
-const dia = (date, balance, extra) => ({ date, balance, counted: true, open: false, workedMinutes: 500, expectedMinutes: 528, ...extra });
+const dia = (date, balance, extra) => ({ date, balance, counted: true, open: false, workedMinutes: 500, expectedMinutes: 528, punches: [{ ts: `${date}T12:00:00Z` }], ...extra });
 
 test('com o dia de hoje em aberto, o saldo da semana vai até ontem', () => {
   const dias = [dia('2026-12-21', -27), dia('2026-12-22', -260, { open: true, workedMinutes: 268 })];
-  assert.deepEqual(saldoSemana(dias, '2026-12-22'), { minutos: -27, ateOntem: true });
+  assert.deepEqual(saldoSemana(dias, '2026-12-22', Date.parse('2026-12-22T15:00:00Z')), { minutos: -27, ateOntem: true });
 });
 
 test('jornada de hoje encerrada ou já cumprida entra na conta', () => {
-  assert.deepEqual(saldoSemana([dia('2026-12-21', -27), dia('2026-12-22', 10)], '2026-12-22'), { minutos: -17, ateOntem: false });
+  assert.deepEqual(saldoSemana([dia('2026-12-21', -27), dia('2026-12-22', 10)], '2026-12-22', Date.parse('2026-12-22T21:00:00Z')), { minutos: -17, ateOntem: false });
   const cumprida = dia('2026-12-22', 12, { open: true, workedMinutes: 540 });
-  assert.deepEqual(saldoSemana([cumprida], '2026-12-22'), { minutos: 12, ateOntem: false });
+  assert.deepEqual(saldoSemana([cumprida], '2026-12-22', Date.parse('2026-12-22T21:00:00Z')), { minutos: 12, ateOntem: false });
 });
 
 test('antes da primeira entrada, o dia de hoje ainda não conta como devido', () => {
-  const vazio = dia('2026-12-22', -528, { workedMinutes: 0 });
-  assert.deepEqual(saldoSemana([dia('2026-12-21', -27), vazio], '2026-12-22'), { minutos: -27, ateOntem: true });
+  const vazio = dia('2026-12-22', -528, { workedMinutes: 0, punches: [] });
+  assert.deepEqual(saldoSemana([dia('2026-12-21', -27), vazio], '2026-12-22', Date.parse('2026-12-22T21:00:00Z')), { minutos: -27, ateOntem: true });
 });
 
 const { somarMinutos } = await import('data:text/javascript,' + encodeURIComponent(saida.outputFiles[0].text));
@@ -62,4 +62,37 @@ test('os botões de minuto andam no horário e param nas bordas do dia', () => {
   assert.equal(somarMinutos('00:02', -5), '00:00');
   assert.equal(somarMinutos('23:58', 5), '23:59');
   assert.equal(somarMinutos('', 5), '');
+});
+
+const { hojePendente, rotuloExcecao, tom } = await import('data:text/javascript,' + encodeURIComponent(saida.outputFiles[0].text));
+
+const agora = Date.parse('2026-12-22T15:00:00Z');
+const hoje = (extra) => ({ expectedMinutes: 528, workedMinutes: 0, open: false, punches: [], ...extra });
+const as = (hhmm) => ({ ts: `2026-12-22T${hhmm}:00Z` });
+
+test('hoje ainda está pendente antes da entrada, trabalhando ou no intervalo', () => {
+  assert.equal(hojePendente(hoje(), agora), true);
+  assert.equal(hojePendente(hoje({ open: true, workedMinutes: 120, punches: [as('13:00')] }), agora), true);
+  assert.equal(hojePendente(hoje({ workedMinutes: 180, punches: [as('11:00'), as('14:20')] }), agora), true);
+});
+
+test('hoje está resolvido com a jornada cumprida, ido embora ou sem jornada', () => {
+  assert.equal(hojePendente(hoje({ open: true, workedMinutes: 540, punches: [as('06:00')] }), agora), false);
+  assert.equal(hojePendente(hoje({ workedMinutes: 180, punches: [as('08:00'), as('11:00')] }), agora), false);
+  assert.equal(hojePendente(hoje({ expectedMinutes: 0 }), agora), false);
+  assert.equal(hojePendente(hoje({ expectedMinutes: 0, open: true, workedMinutes: 12, punches: [as('14:48')] }), agora), false);
+});
+
+test('a exceção não repete o próprio nome', () => {
+  assert.equal(rotuloExcecao({ kind: 'vacation', note: 'Férias', expected: null }), 'Férias');
+  assert.equal(rotuloExcecao({ kind: 'holiday', note: ' feriado ', expected: null }), 'Feriado');
+  assert.equal(rotuloExcecao({ kind: 'holiday', note: 'Natal', expected: null }), 'Feriado · Natal');
+  assert.equal(rotuloExcecao({ kind: 'custom', note: null, expected: 240 }), 'Especial · 4h00');
+  assert.equal(rotuloExcecao(null), '');
+});
+
+test('saldo zero não é verde nem vermelho', () => {
+  assert.equal(tom(0), '');
+  assert.equal(tom(5), 'pos');
+  assert.equal(tom(-5), 'neg');
 });
