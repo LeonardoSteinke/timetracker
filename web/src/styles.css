@@ -877,7 +877,10 @@ html[data-theme='petroleo'] .state-working .status-pill i { background:#f2c46d; 
 }
 
 /* ─── Visualização em linha do tempo ───────────── */
-html[data-view='linha'] .sync-status:not(.is-offline):not(.is-pending):not(.is-syncing) { display:none; }
+/* Na linha do tempo o "Online" não aparece. Ele é quem reserva a área do relógio
+   do iPhone, então a página precisa reservá-la quando ele some. */
+.sync-status:not(.is-offline):not(.is-pending):not(.is-syncing):has(+ .timeline-page) { display:none; }
+.sync-status:not(.is-offline):not(.is-pending):not(.is-syncing) + .timeline-page { padding-top:calc(22px + env(safe-area-inset-top)); }
 .timeline-page {
   min-height:calc(100dvh - var(--nav-h) - 8px - env(safe-area-inset-bottom));
   font-variant-numeric:tabular-nums;
@@ -885,7 +888,7 @@ html[data-view='linha'] .sync-status:not(.is-offline):not(.is-pending):not(.is-s
 .tl-date { color:var(--muted); font-size:var(--fs-md); }
 .tl-hero { display:flex; align-items:baseline; gap:12px; margin-top:-6px; }
 .tl-hero b { font-family:var(--ui-heading-font); font-size:clamp(3rem,17vw,4.25rem); font-weight:700; letter-spacing:-.035em; line-height:1; }
-.tl-hero span { max-width:9ch; color:var(--muted); font-size:var(--fs-base); line-height:1.25; }
+.tl-hero span { max-width:11ch; text-wrap:balance; color:var(--muted); font-size:var(--fs-base); line-height:1.25; }
 .tl-line { margin:-8px 0 0; font-size:var(--fs-base); }
 .tl-day { flex:1; display:flex; flex-direction:column; list-style:none; margin:0; padding:0; }
 .tl-row { display:grid; grid-template-columns:48px 20px minmax(0,1fr); column-gap:12px; }
