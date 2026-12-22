@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, WeekReport } from '../api';
-import { fmtMin, fmtSigned, fmtHora, WEEKDAYS, fmtDataCurta, dayjs, OVERRIDE_LABEL } from '../util';
+import { api, DaySummary, WeekReport } from '../api';
+import { dayjs, fmtHora, fmtMin, fmtSigned, OVERRIDE_LABEL, WEEKDAYS } from '../util';
+import { ScreenHeader, Stepper } from '../header';
+import { escala, posicao, saldoSemana, trechos, type Escala } from '../views';
+
+/** Minutos desde a meia-noite, no relógio do aparelho. */
+const minutoDe = (iso: string) => {
+  const d = dayjs(iso);
+  return d.hour() * 60 + d.minute();
+};
 
 export default function Week() {
   const [report, setReport] = useState<WeekReport | null>(null);
@@ -19,90 +27,106 @@ export default function Week() {
   if (!report) {
     return (
       <div className="center-screen">
-        <div className="spinner" />
+        {error ? <div className="error">{error}</div> : <div className="spinner" />}
       </div>
     );
   }
 
-  const maxExpected = Math.max(60, ...report.days.map((d) => Math.max(d.expectedMinutes, d.workedMinutes)));
+  const hoje = dayjs().format('YYYY-MM-DD');
+  const agora = minutoDe(new Date().toISOString());
+  const todos = report.days.flatMap((d) => d.punches.map((p) => minutoDe(p.ts)));
+  const faixa = escala(todos);
+  const saldo = saldoSemana(report.days, hoje);
+  const { worked, expected } = report.totals;
+  const mover = (dias: number) => setStart(dayjs(report.start).add(dias, 'day').format('YYYY-MM-DD'));
+  const fim = dayjs(report.end);
+  const inicio = dayjs(report.start);
+  const periodo = `${inicio.format(inicio.month() === fim.month() ? 'D' : 'D MMM')}–${fim.format('D MMM')}`;
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <h2>Semana</h2>
-        <div className="week-nav">
-          <button className="link-btn" onClick={() => setStart(dayjs(report.start).subtract(7, 'day').format('YYYY-MM-DD'))}>
-            ‹
-          </button>
-          <span className="muted small">
-            {fmtDataCurta(report.start)} – {fmtDataCurta(report.end)}
-          </span>
-          <button className="link-btn" onClick={() => setStart(dayjs(report.start).add(7, 'day').format('YYYY-MM-DD'))}>
-            ›
-          </button>
-        </div>
-      </header>
+    <div className="page week-page">
+      <ScreenHeader title="Semana">
+        <Stepper label={periodo} unit="semana" onPrev={() => mover(-7)} onNext={() => mover(7)} />
+      </ScreenHeader>
 
-      <section className="week-totals two-totals card" aria-label="Horas da semana">
+      <section className="summary" aria-label="Horas da semana">
         <div>
-          <span className="mini-value">{fmtMin(report.totals.worked)}</span>
-          <span className="mini-label">trabalhado</span>
+          <b>{fmtMin(worked)}</b>
+          <span>de {fmtMin(expected)}{report.start <= hoje && hoje < report.end && ' até hoje'}</span>
         </div>
         <div>
-          <span className="mini-value">{fmtMin(report.totals.expected)}</span>
-          <span className="mini-label">previsto</span>
+          <b className={saldo.minutos < 0 ? 'neg' : 'pos'}>{fmtSigned(saldo.minutos)}</b>
+          <span>{saldo.ateOntem ? 'saldo até ontem' : 'saldo da semana'}</span>
         </div>
       </section>
+      <div className="meter"><i style={{ width: `${expected ? Math.min(100, (worked / expected) * 100) : 0}%` }} /></div>
 
-      <section className="week-list">
-        {report.days.map((d) => {
-          const pct = Math.min(100, (d.workedMinutes / maxExpected) * 100);
-          const expPct = Math.min(100, (d.expectedMinutes / maxExpected) * 100);
-          const isToday = d.date === dayjs().format('YYYY-MM-DD');
-          // sem jornada nem trabalho (fim de semana, feriado, dia que ainda não
-          // chegou): não tem saldo, e "0h00 de 0h00" só faria ruído
-          const semJornada = d.expectedMinutes === 0 && d.workedMinutes === 0;
-          const futuro = d.date > dayjs().format('YYYY-MM-DD');
-          return (
-            <Link key={d.date} to={`/dia/${d.date}`} className={`week-day ${isToday ? 'today' : ''}`}>
-              <div className="wd-head">
-                <span className="wd-name">
-                  {WEEKDAYS[d.weekday]} {fmtDataCurta(d.date)}
-                  {d.open && <span className="live-dot" title="em andamento" />}
-                  {d.override && <span className="tag">{OVERRIDE_LABEL[d.override.kind]}</span>}
-                  {d.scheduleStart != null && (
-                    <span className="tag schedule-start" title="Uma jornada nova começa neste dia">
-                      nova jornada
-                    </span>
-                  )}
-                </span>
-                <span className={`wd-balance ${semJornada ? 'zero' : d.balance >= 0 ? 'pos' : 'neg'}`}>
-                  {semJornada ? '—' : fmtSigned(d.balance)}
-                </span>
-              </div>
-              <div className="bar">
-                <div className="bar-expected" style={{ width: `${expPct}%` }} />
-                <div className={`bar-worked ${d.balance >= 0 ? 'pos' : 'neg'}`} style={{ width: `${pct}%` }} />
-              </div>
-              {semJornada ? (
-                !futuro && !d.override && <div className="wd-foot muted small">sem jornada prevista</div>
-              ) : (
-              <div className="wd-foot muted small">
-                {d.punches.length > 0 && (
-                  <span className="wd-span">
-                    {fmtHora(d.punches[0].ts)} → {d.open ? 'agora' : fmtHora(d.punches[d.punches.length - 1].ts)}
-                  </span>
-                )}
-                {fmtMin(d.workedMinutes)} de {fmtMin(d.expectedMinutes)}
-                {d.breakMinutes > 0 && ` · ${fmtMin(d.breakMinutes)} intervalo`}
-              </div>
-              )}
-            </Link>
-          );
-        })}
+      <div className="wk-scale" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i}>{Math.round(faixa.de + ((faixa.ate - faixa.de) * i) / 4)}h</span>
+        ))}
+      </div>
+      <section className="wk-list">
+        {report.days.map((d) => (
+          <WeekRow key={d.date} d={d} hoje={hoje} agora={agora} faixa={faixa} />
+        ))}
       </section>
 
       {error && <div className="error">{error}</div>}
     </div>
+  );
+}
+
+function WeekRow({ d, hoje, agora, faixa }: { d: DaySummary; hoje: string; agora: number; faixa: Escala }) {
+  const isToday = d.date === hoje;
+  const tem = d.punches.length > 0;
+  // dia sem ponto que ainda vai chegar, ou que não pede trabalho: linha curta
+  const curto = !tem && (d.date > hoje || d.expectedMinutes === 0);
+  const excecao = d.override ? `${OVERRIDE_LABEL[d.override.kind]}${d.override.note ? ` · ${d.override.note}` : ''}` : '';
+  const nova = d.scheduleStart != null ? ' · nova jornada' : '';
+  const dia = (
+    <span className="wk-day">
+      <strong>{WEEKDAYS[d.weekday]}</strong>
+      <small>{dayjs(d.date).date()}</small>
+    </span>
+  );
+
+  if (curto) {
+    return (
+      <Link to={`/dia/${d.date}`} className={`wk-row is-short${isToday ? ' is-today' : ''}`}>
+        {dia}
+        <span className="wk-note">
+          {/* o servidor não calcula jornada de dia futuro: não dá para dizer que não há */}
+          {excecao || (d.date > hoje ? '' : 'sem jornada')}
+          {nova}
+        </span>
+      </Link>
+    );
+  }
+
+  const minutos = d.punches.map((p) => minutoDe(p.ts));
+  const barras = trechos(minutos, isToday && d.open ? agora : null);
+  const horario = tem
+    ? `${fmtHora(d.punches[0].ts)} – ${d.open ? (isToday ? 'agora' : 'sem saída') : fmtHora(d.punches[d.punches.length - 1].ts)}`
+    : 'sem registro';
+  // hoje ainda em curso mostra o trabalhado; dia fechado mostra o saldo
+  const emCurso = isToday && d.workedMinutes < d.expectedMinutes && (d.open || !tem);
+
+  return (
+    <Link to={`/dia/${d.date}`} className={`wk-row${isToday ? ' is-today' : ''}`}>
+      {dia}
+      <span className="wk-bar">
+        <span className="wk-track">
+          {barras.map(([a, b], i) => (
+            <i key={i} style={{ left: `${posicao(a, faixa)}%`, width: `${posicao(b, faixa) - posicao(a, faixa)}%` }} />
+          ))}
+          {isToday && d.open && <b style={{ left: `${posicao(agora, faixa)}%` }} />}
+        </span>
+        <span className="wk-note">{horario}{excecao && ` · ${excecao}`}{nova}</span>
+      </span>
+      <em className={emCurso ? 'now' : d.balance < 0 ? 'neg' : 'pos'}>
+        {emCurso ? fmtMin(d.workedMinutes) : fmtSigned(d.balance)}
+      </em>
+    </Link>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import InstallBanner from './install';
+import { HeaderSlot } from './header';
 import { sincronizar as sincronizarPush } from './push';
 import { enviarFila, getSyncStatus, startSync, subscribeOnline, subscribeSync } from './offline';
 import Login from './pages/Login';
@@ -89,6 +90,7 @@ function ConnectionStatus({ userId }: { userId: number }) {
 
 export default function App() {
   const { user, loading } = useAuth();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   // O aparelho já assinado reapresenta sua assinatura ao servidor a cada
   // abertura: o navegador pode ter trocado o endereço dela por conta própria.
@@ -116,10 +118,12 @@ export default function App() {
       <main className="app-main">
         {/* faixa sólida: no iPhone o desfoque do sistema cai sobre ela, não sobre a tela */}
         <header className="app-header">
+          <div className="app-header-slot" ref={setSlot} />
           <span className="app-header-title">TimeTracker</span>
           <ConnectionStatus userId={user.id} />
         </header>
         <InstallBanner />
+        <HeaderSlot.Provider value={slot}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/semana" element={<Week />} />
@@ -138,6 +142,7 @@ export default function App() {
           <Route path="/usuarios" element={<Users />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </HeaderSlot.Provider>
       </main>
       <BottomNav />
     </div>

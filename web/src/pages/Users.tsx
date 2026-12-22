@@ -7,6 +7,7 @@ import { AdminUser, api } from '../api';
 import { useAuth } from '../auth';
 import { NumInput } from '../ui';
 import AccessLog from './AccessLog';
+import { ScreenHeader } from '../header';
 
 export default function Users() {
   const { user } = useAuth();
@@ -37,15 +38,8 @@ export default function Users() {
 
   return (
     <div className="page">
-      <header className="page-header detail-header">
-        <button className="back-button" onClick={() => navigate('/config')} aria-label="Voltar para ajustes">
-          <span aria-hidden="true">←</span> Ajustes
-        </button>
-        <div>
-          <h2>Usuários</h2>
-          <div className="muted small">{users ? `${users.length} cadastrados` : 'carregando…'}</div>
-        </div>
-      </header>
+      <ScreenHeader title="Usuários" onBack={() => navigate('/config')} />
+      <div className="muted small">{users ? `${users.length} cadastrados` : 'carregando…'}</div>
 
       {erro && <div className="error">{erro}</div>}
 
