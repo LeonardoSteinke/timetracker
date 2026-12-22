@@ -1,66 +1,100 @@
 /*
- * Temas modernos (Tempo, Terminal, Editorial, Nocturno): tokens e visual.
- * Os componentes vêm de src/base.css, carregada antes desta. Esta folha é
- * desligada (media="not all") quando o tema Original está ativo.
+ * Temas Nocturno (padrão, tokens no :root) e Petróleo, ambos claros ou escuros
+ * conforme o aparelho. Os componentes vêm de public/base.css, carregada antes desta.
  */
 
 :root {
-  /* tinta fixa de sombras e brilhos: não acompanham o tema de propósito */
   --shadow-ink: rgb(23 33 29);
   --ui-clock-glow: #fff;
-  --on-strong: #fff; /* texto sobre fundo saturado (botão vermelho etc.) */
+  --on-strong: #fff;
   --backdrop: rgba(15, 23, 42, 0.55);
   --clock-off-bg: var(--surface);
-  --card-pos: #dcfce7; /* saldo no cartão do relógio (ver base.css) */
+  --card-pos: #dcfce7;
   --card-neg: #ffe4e6;
-
-  --indigo: #335c4c;
-  --indigo-600: #24473b;
-  --green: #267a50;
-  --green-bg: #dcefe2;
-  --red: #c34a32;
-  --red-bg: #f7dfd8;
-  --amber: #b46b18;
-
-  --bg: #eeeae0;
-  --surface: #f8f5ec;
-  --surface-2: #e8e3d7;
-  --text: #17211d;
-  --muted: #687069;
-  --border: #d5cfc1;
-  --accent: #d8f36a;
-  --accent-ink: #17211d;
-  --shadow: 0 12px 30px rgba(35, 42, 37, 0.07);
-
+  --indigo: #6655cc;
+  --indigo-600: #4b3ca7;
+  --green: #168c77;
+  --green-bg: #d7f0e9;
+  --red: #d94c82;
+  --red-bg: #f6dce7;
+  --amber: #b47517;
+  --bg: #eceeff;
+  --surface: #fafaff;
+  --surface-2: #e0e3fa;
+  --text: #20213f;
+  --muted: #6b6e91;
+  --border: #c7c9ea;
+  --accent: #7564dc;
+  --accent-ink: #fff;
+  --shadow: 0 18px 45px rgba(71,65,145,.16);
   --nav-h: 62px;
   --maxw: 680px;
+  --ui-big-in: linear-gradient(110deg,#a99bff,#68d9c0);
+  --ui-big-out: linear-gradient(110deg,#ff7eaa,#a99bff);
+  --ui-font: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif;
+  --ui-heading-font: var(--ui-font);
+  --ui-heading-style: normal;
+  --ui-card-radius: 18px;
+  --ui-control-radius: 12px;
+  --ui-nav-radius: 18px;
+  --ui-card-border: 1px solid rgba(102,85,204,.2);
+  --ui-card-shadow: 0 12px 32px rgba(71,65,145,.11);
+  --ui-clock-bg: linear-gradient(145deg,#6658c5,#4e449d 62%,#347f82);
+  --ui-clock-color: #fff;
+  --ui-clock-border: #5d51b2;
+  --ui-clock-radius: 22px;
+  --ui-clock-shadow: 0 20px 44px rgba(83,67,184,.2);
+  --ui-primary-bg: #5b4fbd;
+  --ui-primary-color: #fff;
+  --ui-primary-border: #5b4fbd;
+  --ui-nav-bg: rgba(250,250,255,.94);
+  --ui-active-bg: #e4e2fa;
+  --ui-field-bg: #f0f0fb;
+  --ui-icon-radius: 11px;
+  --ui-icon-bg: #ecebfa;
+  --ui-page-pattern: radial-gradient(circle at 18% 0%,rgba(94,69,220,.09),transparent 30%),radial-gradient(circle at 90% 85%,rgba(17,178,161,.06),transparent 26%);
+  --ui-page-pattern-size: auto;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111714;
-    --surface: #1b231f;
-    --surface-2: #252f2a;
-    --text: #f0eee5;
-    --muted: #9fa89f;
-    --border: #354039;
-    --indigo: #9fc5ae;
-    --indigo-600: #7fac91;
-    --green: #78c796;
-    --green-bg: #203c2b;
-    --red: #f08a73;
-    --red-bg: #462720;
-    --accent: #c9e85c;
-    --accent-ink: #111714;
-    --shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
-  }
+  --bg: #070816;
+  --surface: #111329;
+  --surface-2: #191c39;
+  --text: #f2f0ff;
+  --muted: #999ab8;
+  --border: #30335b;
+  --indigo: #a99bff;
+  --indigo-600: #7768dc;
+  --green: #5fe1ba;
+  --green-bg: #14362e;
+  --red: #ff7eaa;
+  --red-bg: #3b1b2b;
+  --accent: #a99bff;
+  --accent-ink: #090b1a;
+  --shadow: 0 18px 50px rgba(0,0,0,.38);
+  --amber: #ffc66d;
+  --ui-card-border: 1px solid rgba(169,155,255,.22);
+  --ui-card-shadow: 0 14px 38px rgba(0,0,0,.28);
+  --ui-clock-bg: linear-gradient(145deg,#242057,#111329 62%,#0c252a);
+  --ui-clock-color: #f2f0ff;
+  --ui-clock-border: #4a4388;
+  --ui-clock-shadow: 0 20px 48px rgba(53,40,144,.26);
+  --ui-primary-bg: #a99bff;
+  --ui-primary-color: #090b1a;
+  --ui-primary-border: #a99bff;
+  --ui-nav-bg: rgba(17,19,41,.95);
+  --ui-active-bg: #292650;
+  --ui-field-bg: #171a34;
+  --ui-icon-bg: #202342;
+}
 }
 
 body {
   font-family: 'Avenir Next', Avenir, 'Segoe UI Variable', 'Segoe UI', sans-serif;
 }
 
-/* ─── Visual system: Tempo / instrument panel ───────────────────────────── */
+/* ─── Base visual ───────────────────────────── */
 button,
 a,
 input,
@@ -481,8 +515,6 @@ select:focus-visible {
 
 @media (prefers-color-scheme: dark) {
   .login-card { border-color: var(--border); }
-  /* contorno do botão grande na cor do relógio escuro (#080d0b) */
-  html[data-theme='tempo'] .btn-big { border-color: var(--ui-clock-bg); }
 }
 
 /* Desktop: persistent side rail and a wider, calmer canvas. */
@@ -605,101 +637,10 @@ select:focus-visible {
 .theme-option-copy strong { font-size: .92rem; }
 .theme-option-copy small { min-height: 2.5em; color: var(--muted); font-size: .72rem; line-height: 1.3; }
 .theme-check { position: absolute; right: 13px; bottom: 13px; font-weight: 800; }
-.theme-preview-original .theme-preview { background: #fff; color: #4f46e5; border-radius: 14px; box-shadow: 0 5px 12px rgba(15,23,42,.1); }
-.theme-preview-tempo .theme-preview { background: #17211d; color: #d8f36a; border-radius: 4px; }
-.theme-preview-terminal .theme-preview { background: #edf6ef; color: #176b37; border-color: #75a583; border-radius: 0; }
-.theme-preview-editorial .theme-preview { background: #f2eadc; color: #d43d2f; border: 2px solid #171717; border-radius: 0; box-shadow: 4px 4px 0 #2563a8; }
-.theme-preview-nocturno .theme-preview { background: linear-gradient(145deg,#fafaff,#e0e3fa); color: #6655cc; border-color: #c7c9ea; border-radius: 16px; box-shadow: inset 0 1px rgba(255,255,255,.8); }
 @media (max-width: 420px) { .theme-grid { grid-template-columns: 1fr; } .theme-preview { height: 94px; } }
-
-/* ─── Original: the previous production visual, intentionally the default ── */
-
-/* ─── Terminal: a compact monochrome work console ───────────────────────── */
-html[data-theme='terminal'] {
-  --bg:#edf6ef; --surface:#f8fff9; --surface-2:#dcecdf; --text:#12341e; --muted:#477054;
-  --border:#75a583; --indigo:#176b37; --indigo-600:#0e5028; --green:#14743a; --red:#ba2f3b;
-  --green-bg:#d5efdc; --red-bg:#f5dadd; --accent:#176b37; --accent-ink:#f8fff9;
-  --shadow:0 0 0 1px rgba(23,107,55,.1);
-}
-/* ─── Editorial: printed time sheet, expressive but highly legible ──────── */
-html[data-theme='editorial'] {
-  --bg:#f2eadc; --surface:#fffaf0; --surface-2:#e5dac7; --text:#171717; --muted:#675f54;
-  --border:#171717; --indigo:#2563a8; --indigo-600:#194b82; --green:#287a52; --red:#d43d2f;
-  --green-bg:#d9eadc; --red-bg:#f3d5ce; --amber:#c77819; --accent:#efc849; --accent-ink:#171717;
-  --shadow:5px 5px 0 #171717;
-  --on-strong:#fff; /* texto sobre fundo saturado (botão grande vermelho) */
-}
-/* ─── Nocturno: deep glass and restrained electric highlights ───────────── */
-html[data-theme='nocturno'] {
-  --bg:#eceeff; --surface:#fafaff; --surface-2:#e0e3fa; --text:#20213f; --muted:#6b6e91;
-  --border:#c7c9ea; --indigo:#6655cc; --indigo-600:#4b3ca7; --green:#168c77; --red:#d94c82;
-  --green-bg:#d7f0e9; --red-bg:#f6dce7; --amber:#b47517; --accent:#7564dc; --accent-ink:#fff;
-  --shadow:0 18px 45px rgba(71,65,145,.16);
-  /* botão grande: gradiente de entrada e de saída (iguais no claro e no escuro) */
-  --ui-big-in:linear-gradient(110deg,#a99bff,#68d9c0);
-  --ui-big-out:linear-gradient(110deg,#ff7eaa,#a99bff);
-}
-/* ─── Caráter de cada tema ───────────────────────────────────────────────────
-   O que os tokens do contrato v2 (mais abaixo) não cobrem: tipografia de
-   rótulos, cantos retos, o botão vazado do Terminal, o enfeite do relógio.
-   Regra de tema aqui só usa variável de cor — cor fixa num componente é o que
-   deixava texto ilegível quando o fundo do tema mudava. */
-html[data-theme='terminal'] .eyebrow,
-html[data-theme='terminal'] .mini-label { font-family: inherit; }
-html[data-theme='terminal'] button,
-html[data-theme='terminal'] input,
-html[data-theme='terminal'] select,
-html[data-theme='terminal'] .clock-card::after { border-radius: 0; }
-html[data-theme='terminal'] .clock-card::after {
-  background: linear-gradient(90deg, transparent 49.5%, color-mix(in srgb, var(--indigo) 8%, transparent) 50%, transparent 50.5%);
-}
-html[data-theme='terminal'] .btn-big { background: transparent; color: var(--green); border: 1px solid var(--green); text-transform: uppercase; }
-html[data-theme='terminal'] .btn-out { color: var(--red); border-color: var(--red); }
-
-html[data-theme='editorial'] .page-header h2,
-html[data-theme='editorial'] .hello,
-html[data-theme='editorial'] .brand h1 { font-weight: 700; }
-html[data-theme='editorial'] .eyebrow,
-html[data-theme='editorial'] .mini-label,
-html[data-theme='editorial'] .nav-item { font-family: Arial, sans-serif; }
-html[data-theme='editorial'] button,
-html[data-theme='editorial'] input,
-html[data-theme='editorial'] select,
-html[data-theme='editorial'] .clock-card::after { border-radius: 0; }
-html[data-theme='editorial'] .clock-card::after { transform: rotate(15deg); border-color: color-mix(in srgb, var(--ui-clock-color) 30%, transparent); }
-html[data-theme='editorial'] .btn-big { background: var(--red); color: var(--on-strong); text-transform: uppercase; }
-html[data-theme='editorial'] .week-day.today { box-shadow: 5px 5px 0 var(--red); }
 
 html[data-theme='nocturno'] .btn-big { background: var(--ui-big-in); border: 0; }
 html[data-theme='nocturno'] .btn-out { background: var(--ui-big-out); }
-
-/* Every identity follows the device appearance; no theme is dark-only. */
-@media (prefers-color-scheme: dark) {
-  html[data-theme='terminal'] {
-    --bg:#050b08; --surface:#09140e; --surface-2:#0d1e14; --text:#74ff9f; --muted:#54a66d;
-    --border:#1d5c35; --indigo:#74ff9f; --indigo-600:#3acb6a; --green:#74ff9f; --red:#ff6b6b;
-    --green-bg:#102d1b; --red-bg:#351817; --accent:#74ff9f; --accent-ink:#041008;
-    --shadow:0 0 0 1px rgba(116,255,159,.08);
-  }
-  html[data-theme='editorial'] {
-    --bg:#181410; --surface:#231e18; --surface-2:#302820; --text:#f3e8d4; --muted:#b5a792;
-    --border:#e7d8bf; --indigo:#73a9df; --indigo-600:#4f82ba; --green:#70bc8a; --red:#f06a55;
-    --green-bg:#223c2a; --red-bg:#472620; --amber:#efb04e; --accent:#efc849; --accent-ink:#171717;
-    --shadow:5px 5px 0 #e7d8bf;
-    --on-strong:#fff8e9;
-  }
-  html[data-theme='nocturno'] {
-    --bg:#070816; --surface:#111329; --surface-2:#191c39; --text:#f2f0ff; --muted:#999ab8;
-    --border:#30335b; --indigo:#a99bff; --indigo-600:#7768dc; --green:#5fe1ba; --red:#ff7eaa;
-    --green-bg:#14362e; --red-bg:#3b1b2b; --amber:#ffc66d; --accent:#a99bff; --accent-ink:#090b1a;
-    --shadow:0 18px 50px rgba(0,0,0,.38);
-  }
-  .theme-preview-original .theme-preview { background:#131c31; color:#9d96ff; border-color:#26324a; box-shadow:0 5px 12px rgba(0,0,0,.35); }
-  .theme-preview-tempo .theme-preview { background:#111714; color:#c9e85c; border-color:#354039; }
-  .theme-preview-terminal .theme-preview { background:#07120c; color:#59ff91; border-color:#216b3b; }
-  .theme-preview-editorial .theme-preview { background:#231e18; color:#f06a55; border-color:#e7d8bf; box-shadow:4px 4px 0 #73a9df; }
-  .theme-preview-nocturno .theme-preview { background:linear-gradient(145deg,#14152d,#090b1a); color:#a99bff; border-color:#383563; }
-}
 
 @media (min-width: 860px) {
   .themes-page { max-width: 1040px; }
@@ -836,130 +777,145 @@ html[data-theme='nocturno'] .btn-out { background: var(--ui-big-out); }
   .login-card { margin: auto 0; }
 }
 
-/* ─── Theme contract v2 ────────────────────────────────────────────────────
-   A identidade vive em tokens completos. Geometria, estados e ergonomia são
-   compartilhados; nenhum tema depende acidentalmente das regras de outro. */
-html[data-theme='tempo'] {
-  --ui-font: 'Avenir Next', Avenir, 'Segoe UI Variable', 'Segoe UI', sans-serif;
-  --ui-heading-font: var(--ui-font); --ui-heading-style: normal;
-  --ui-card-radius: 12px; --ui-control-radius: 8px; --ui-nav-radius: 14px;
-  --ui-card-border: 1px solid var(--border); --ui-card-shadow: 0 8px 24px rgba(35,42,37,.065);
-  --ui-clock-bg: #17211d; --ui-clock-color: #f8f5ec; --ui-clock-border: #17211d;
-  --ui-clock-radius: 14px; --ui-clock-shadow: 0 18px 42px rgba(23,33,29,.16);
-  --ui-primary-bg: #17211d; --ui-primary-color: #f8f5ec; --ui-primary-border: #17211d;
-  --ui-nav-bg: color-mix(in srgb,var(--surface) 96%,transparent); --ui-active-bg: #e2ddd0;
-  --ui-field-bg: #eee9dd; --ui-icon-radius: 50%; --ui-icon-bg: #ece7db;
-  --ui-page-pattern: linear-gradient(rgba(23,33,29,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(23,33,29,.022) 1px,transparent 1px);
-  --ui-page-pattern-size: 32px 32px;
-}
-html[data-theme='terminal'] {
-  --ui-font: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-  --ui-heading-font: var(--ui-font); --ui-heading-style: normal;
-  --ui-card-radius: 2px; --ui-control-radius: 2px; --ui-nav-radius: 2px;
-  --ui-card-border: 1px solid var(--border); --ui-card-shadow: none;
-  --ui-clock-bg: #e2f1e5; --ui-clock-color: #12341e; --ui-clock-border: #176b37;
-  --ui-clock-radius: 2px; --ui-clock-shadow: none;
-  --ui-primary-bg: #176b37; --ui-primary-color: #f8fff9; --ui-primary-border: #176b37;
-  --ui-nav-bg: var(--surface); --ui-active-bg: #d4e7d8;
-  --ui-field-bg: #edf7ef; --ui-icon-radius: 2px; --ui-icon-bg: transparent;
-  --ui-page-pattern: repeating-linear-gradient(0deg,rgba(23,107,55,.025) 0 1px,transparent 1px 5px);
-  --ui-page-pattern-size: auto;
-}
-html[data-theme='editorial'] {
-  --ui-font: Georgia, 'Times New Roman', serif;
-  --ui-heading-font: Georgia, 'Times New Roman', serif; --ui-heading-style: italic;
-  --ui-card-radius: 1px; --ui-control-radius: 1px; --ui-nav-radius: 1px;
-  --ui-card-border: 1.5px solid var(--text); --ui-card-shadow: 3px 3px 0 var(--text);
-  --ui-clock-bg: #2563a8; --ui-clock-color: #fffaf0; --ui-clock-border: #171717;
-  --ui-clock-radius: 1px; --ui-clock-shadow: 4px 4px 0 #171717;
-  --ui-primary-bg: #171717; --ui-primary-color: #fffaf0; --ui-primary-border: #171717;
-  --ui-nav-bg: #fffaf0; --ui-active-bg: #efc849;
-  --ui-field-bg: #f4ecde; --ui-icon-radius: 50%; --ui-icon-bg: #efe4d1;
-  --ui-page-pattern: radial-gradient(rgba(23,23,23,.065) .5px,transparent .5px);
-  --ui-page-pattern-size: 6px 6px;
-}
-html[data-theme='nocturno'] {
-  --ui-font: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', sans-serif;
-  --ui-heading-font: var(--ui-font); --ui-heading-style: normal;
-  --ui-card-radius: 18px; --ui-control-radius: 12px; --ui-nav-radius: 18px;
-  --ui-card-border: 1px solid rgba(102,85,204,.2); --ui-card-shadow: 0 12px 32px rgba(71,65,145,.11);
-  --ui-clock-bg: linear-gradient(145deg,#6658c5,#4e449d 62%,#347f82); --ui-clock-color: #fff;
-  --ui-clock-border: #5d51b2; --ui-clock-radius: 22px; --ui-clock-shadow: 0 20px 44px rgba(83,67,184,.2);
-  --ui-primary-bg: #5b4fbd; --ui-primary-color: #fff; --ui-primary-border: #5b4fbd;
-  --ui-nav-bg: rgba(250,250,255,.94); --ui-active-bg: #e4e2fa;
-  --ui-field-bg: #f0f0fb; --ui-icon-radius: 11px; --ui-icon-bg: #ecebfa;
-  --ui-page-pattern: radial-gradient(circle at 18% 0%,rgba(94,69,220,.09),transparent 30%),radial-gradient(circle at 90% 85%,rgba(17,178,161,.06),transparent 26%);
-  --ui-page-pattern-size: auto;
-}
-
-html:not([data-theme='original']) body { font-family:var(--ui-font); background-image:var(--ui-page-pattern); background-size:var(--ui-page-pattern-size); }
-html:not([data-theme='original']) .page-header h2,
-html:not([data-theme='original']) .hello,
-html:not([data-theme='original']) .brand h1 { font-family:var(--ui-heading-font); font-style:var(--ui-heading-style); }
-html:not([data-theme='original']) .card,
-html:not([data-theme='original']) .week-day,
-html:not([data-theme='original']) .total-card,
-html:not([data-theme='original']) .login-card,
-html:not([data-theme='original']) .modal { background:var(--surface); border:var(--ui-card-border); border-radius:var(--ui-card-radius); box-shadow:var(--ui-card-shadow); backdrop-filter:none; }
-html:not([data-theme='original']) .clock-card { background:var(--ui-clock-bg); color:var(--ui-clock-color); border:1px solid var(--ui-clock-border); border-radius:var(--ui-clock-radius); box-shadow:var(--ui-clock-shadow); }
-html:not([data-theme='original']) .clock-card.state-off { background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:var(--ui-card-shadow); }
-html:not([data-theme='original']) .clock-card::after { opacity:.7; }
-html:not([data-theme='original']) .btn-primary { background:var(--ui-primary-bg); color:var(--ui-primary-color); border:1px solid var(--ui-primary-border); border-radius:var(--ui-control-radius); }
-html:not([data-theme='original']) .btn-big { border-radius:var(--ui-control-radius); box-shadow:none; }
-html:not([data-theme='original']) .btn-big:hover { transform:translateY(-1px); box-shadow:none; filter:brightness(.97); }
-html:not([data-theme='original']) .btn-big:active { transform:translateY(1px); box-shadow:none; }
-html:not([data-theme='original']) .bottom-nav { background:var(--ui-nav-bg); border-color:var(--border); border-radius:var(--ui-nav-radius) var(--ui-nav-radius) 0 0; }
-html:not([data-theme='original']) .nav-item { border-radius:var(--ui-control-radius); }
-html:not([data-theme='original']) .nav-item.active { background:var(--ui-active-bg); color:var(--text); }
-html:not([data-theme='original']) .nav-brand-mark { border-radius:var(--ui-control-radius); background:var(--accent); color:var(--accent-ink); }
-html:not([data-theme='original']) .settings-menu-icon { border-radius:var(--ui-icon-radius); background:var(--ui-icon-bg); }
-html:not([data-theme='original']) input,
-html:not([data-theme='original']) select { border-radius:var(--ui-control-radius); background:var(--ui-field-bg); }
-html:not([data-theme='original']) button { font-family:var(--ui-font); }
-html:not([data-theme='original']) .segmented { border-radius:var(--ui-control-radius); }
-html:not([data-theme='original']) .segmented button { border-radius:max(1px,calc(var(--ui-control-radius) - var(--radius-xs))); }
-html:not([data-theme='original']) .login-screen::before { display:none; }
-html:not([data-theme='original']) .login-card { padding:32px; gap:22px; }
-html:not([data-theme='original']) .login-context { width:min(34vw,400px); }
-html:not([data-theme='original']) .login-context > span { color:var(--muted); font-size: var(--fs-label); font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
-html:not([data-theme='original']) .login-context h2 { margin:18px 0 14px; font-family:var(--ui-heading-font); font-size:clamp(2.15rem,4vw,4.4rem); font-style:var(--ui-heading-style); line-height:.98; letter-spacing:-.055em; }
-html:not([data-theme='original']) .login-context p { max-width:340px; color:var(--muted); font-size: var(--fs-base); line-height:1.55; }
-html:not([data-theme='original']) .login-context i { display:block; width:72px; height:4px; margin-top:30px; background:var(--accent); }
-html:not([data-theme='original']) .account-actions { border-radius:var(--ui-card-radius); box-shadow:none; }
-html:not([data-theme='original']) .logout-button,
-html:not([data-theme='original']) .back-button { border-radius:var(--ui-control-radius); }
-
-@media (prefers-color-scheme:dark) {
-  html[data-theme='tempo'] { --ui-clock-bg:#080d0b; --ui-clock-color:#f4f3eb; --ui-active-bg:#2a342e; --ui-field-bg:#202923; --ui-nav-bg:rgba(27,35,31,.96); --ui-page-pattern:linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px); }
-  html[data-theme='terminal'] { --ui-clock-bg:#020805; --ui-clock-color:#74ff9f; --ui-clock-border:#1d5c35; --ui-primary-bg:#74ff9f; --ui-primary-color:#041008; --ui-primary-border:#74ff9f; --ui-active-bg:#102d1b; --ui-field-bg:#07120c; --ui-icon-bg:transparent; --ui-page-pattern:repeating-linear-gradient(0deg,rgba(116,255,159,.014) 0 1px,transparent 1px 5px); }
-  html[data-theme='editorial'] { --ui-clock-bg:#245f99; --ui-clock-color:#fff8e9; --ui-clock-border:#e7d8bf; --ui-clock-shadow:3px 3px 0 #e7d8bf; --ui-card-shadow:3px 3px 0 #e7d8bf; --ui-primary-bg:#f3e8d4; --ui-primary-color:#181410; --ui-primary-border:#f3e8d4; --ui-nav-bg:#231e18; --ui-active-bg:#594b1c; --ui-field-bg:#2b241c; --ui-icon-bg:#302820; --ui-page-pattern:radial-gradient(rgba(243,232,212,.07) .5px,transparent .5px); }
-  html[data-theme='nocturno'] { --ui-card-border:1px solid rgba(169,155,255,.22); --ui-card-shadow:0 14px 38px rgba(0,0,0,.28); --ui-clock-bg:linear-gradient(145deg,#242057,#111329 62%,#0c252a); --ui-clock-color:#f2f0ff; --ui-clock-border:#4a4388; --ui-clock-shadow:0 20px 48px rgba(53,40,144,.26); --ui-primary-bg:#a99bff; --ui-primary-color:#090b1a; --ui-primary-border:#a99bff; --ui-nav-bg:rgba(17,19,41,.95); --ui-active-bg:#292650; --ui-field-bg:#171a34; --ui-icon-bg:#202342; }
-}
+html[data-theme] body { font-family:var(--ui-font); background-image:var(--ui-page-pattern); background-size:var(--ui-page-pattern-size); }
+html[data-theme] .page-header h2, html[data-theme] .hello, html[data-theme] .brand h1 { font-family:var(--ui-heading-font); font-style:var(--ui-heading-style); }
+html[data-theme] .card, html[data-theme] .week-day, html[data-theme] .total-card, html[data-theme] .login-card, html[data-theme] .modal { background:var(--surface); border:var(--ui-card-border); border-radius:var(--ui-card-radius); box-shadow:var(--ui-card-shadow); backdrop-filter:none; }
+html[data-theme] .clock-card { background:var(--ui-clock-bg); color:var(--ui-clock-color); border:1px solid var(--ui-clock-border); border-radius:var(--ui-clock-radius); box-shadow:var(--ui-clock-shadow); }
+html[data-theme] .clock-card.state-off { background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:var(--ui-card-shadow); }
+html[data-theme] .clock-card::after { opacity:.7; }
+html[data-theme] .btn-primary { background:var(--ui-primary-bg); color:var(--ui-primary-color); border:1px solid var(--ui-primary-border); border-radius:var(--ui-control-radius); }
+html[data-theme] .btn-big { border-radius:var(--ui-control-radius); box-shadow:none; }
+html[data-theme] .btn-big:hover { transform:translateY(-1px); box-shadow:none; filter:brightness(.97); }
+html[data-theme] .btn-big:active { transform:translateY(1px); box-shadow:none; }
+html[data-theme] .bottom-nav { background:var(--ui-nav-bg); border-color:var(--border); border-radius:var(--ui-nav-radius) var(--ui-nav-radius) 0 0; }
+html[data-theme] .nav-item { border-radius:var(--ui-control-radius); }
+html[data-theme] .nav-item.active { background:var(--ui-active-bg); color:var(--text); }
+html[data-theme] .nav-brand-mark { border-radius:var(--ui-control-radius); background:var(--accent); color:var(--accent-ink); }
+html[data-theme] .settings-menu-icon { border-radius:var(--ui-icon-radius); background:var(--ui-icon-bg); }
+html[data-theme] input, html[data-theme] select { border-radius:var(--ui-control-radius); background:var(--ui-field-bg); }
+html[data-theme] button { font-family:var(--ui-font); }
+html[data-theme] .segmented { border-radius:var(--ui-control-radius); }
+html[data-theme] .segmented button { border-radius:max(1px,calc(var(--ui-control-radius) - var(--radius-xs))); }
+html[data-theme] .login-screen::before { display:none; }
+html[data-theme] .login-card { padding:32px; gap:22px; }
+html[data-theme] .login-context { width:min(34vw,400px); }
+html[data-theme] .login-context > span { color:var(--muted); font-size: var(--fs-label); font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
+html[data-theme] .login-context h2 { margin:18px 0 14px; font-family:var(--ui-heading-font); font-size:clamp(2.15rem,4vw,4.4rem); font-style:var(--ui-heading-style); line-height:.98; letter-spacing:-.055em; }
+html[data-theme] .login-context p { max-width:340px; color:var(--muted); font-size: var(--fs-base); line-height:1.55; }
+html[data-theme] .login-context i { display:block; width:72px; height:4px; margin-top:30px; background:var(--accent); }
+html[data-theme] .account-actions { border-radius:var(--ui-card-radius); box-shadow:none; }
+html[data-theme] .logout-button, html[data-theme] .back-button { border-radius:var(--ui-control-radius); }
 
 @media (min-width:860px) {
-  html:not([data-theme='original']) .bottom-nav { border-radius:0; }
-  html:not([data-theme='original']) .dashboard-page .clock-card { min-height:360px; }
-  html:not([data-theme='original']) .login-card { width:430px; min-height:0; }
-  html:not([data-theme='original']) .login-screen { display:grid; grid-template-columns:minmax(300px,400px) 430px; place-content:center; gap:clamp(54px,8vw,120px); }
+  html[data-theme] .bottom-nav { border-radius:0; }
+  html[data-theme] .dashboard-page .clock-card { min-height:360px; }
+  html[data-theme] .login-card { width:430px; min-height:0; }
+  html[data-theme] .login-screen { display:grid; grid-template-columns:minmax(300px,400px) 430px; place-content:center; gap:clamp(54px,8vw,120px); }
 }
 
 @media (max-width:420px) {
-  html:not([data-theme='original']) .login-card { padding:24px 20px; }
+  html[data-theme] .login-card { padding:24px 20px; }
 }
 
-@media (max-width:859px) { html:not([data-theme='original']) .login-context { display:none; } }
+@media (max-width:859px) { html[data-theme] .login-context { display:none; } }
 
 /* Jornada: item aberto contornado na cor do texto, como os cartões do tema. */
 .schedule-version.is-open {
   border-color: var(--text);
 }
 
-/* Cartão do relógio claro (fora do expediente; Terminal sempre): o saldo usa
-   as cores semânticas do tema em vez do tom claro feito para cartão escuro. */
-.clock-card.state-off,
-html[data-theme='terminal'] .clock-card {
+.clock-card.state-off {
   /* um pouco puxado para a cor do texto: o vermelho/verde puros ficam no
      limite do contraste sobre fundo claro (e clareiam no escuro) */
   --card-pos: color-mix(in srgb, var(--green) 82%, var(--text));
   --card-neg: color-mix(in srgb, var(--red) 82%, var(--text));
 }
+
+/* ─── Petróleo ───────────────────────────────────────────────────────────── */
+html[data-theme='petroleo'] {
+  --bg:#f2f5f4; --surface:#fff; --surface-2:#e8eeed; --text:#132a30; --muted:#546a70;
+  --border:#d5dedd; --indigo:#12766f; --indigo-600:#0d5e58; --green:#1d7a4f; --red:#b3362c;
+  --green-bg:#d8eee2; --red-bg:#f5dcd9; --amber:#a96f10; --accent:#12766f; --accent-ink:#fff;
+  --shadow:0 1px 2px rgba(19,42,48,.07); --on-strong:#fff;
+
+  --ui-font:'Ubuntu Sans Variable', 'Ubuntu Sans', system-ui, sans-serif;
+  --ui-heading-font:var(--ui-font); --ui-heading-style:normal;
+  --ui-card-radius:14px; --ui-control-radius:12px; --ui-nav-radius:0;
+  --ui-card-border:1px solid var(--border); --ui-card-shadow:none;
+  --ui-clock-bg:#12766f; --ui-clock-color:#fff; --ui-clock-border:#12766f;
+  --ui-clock-radius:18px; --ui-clock-shadow:none;
+  --ui-primary-bg:#12766f; --ui-primary-color:#fff; --ui-primary-border:#12766f;
+  --ui-nav-bg:var(--surface); --ui-active-bg:transparent;
+  --ui-field-bg:#f2f5f4; --ui-icon-radius:50%; --ui-icon-bg:#e8eeed;
+  --ui-page-pattern:none; --ui-page-pattern-size:auto;
+}
+html[data-theme='petroleo'] .eyebrow,
+html[data-theme='petroleo'] .brand-kicker,
+html[data-theme='petroleo'] .clock-face,
+html[data-theme='petroleo'] .clock-card::after,
+html[data-theme='petroleo'] .action-symbol,
+html[data-theme='petroleo'] .nav-item::before { display:none; }
+html[data-theme='petroleo'] .btn-big { justify-content:center; background:var(--indigo); color:var(--accent-ink); border:0; }
+html[data-theme='petroleo'] .nav-item.active { color:var(--indigo); }
+html[data-theme='petroleo'] .state-working .status-pill i { background:#f2c46d; }
+@media (prefers-color-scheme: dark) {
+  html[data-theme='petroleo'] {
+    --bg:#0e1b1f; --surface:#16272c; --surface-2:#1d3238; --text:#e6eeed; --muted:#93a9ac;
+    --border:#2b4146; --indigo:#4cc3b5; --indigo-600:#38a89b; --green:#63c796; --red:#f08478;
+    --green-bg:#17382a; --red-bg:#432421; --amber:#e8b24f; --accent:#4cc3b5; --accent-ink:#08201d;
+    --ui-clock-bg:#16272c; --ui-clock-color:#e6eeed; --ui-clock-border:#2b4146;
+    --ui-primary-bg:#4cc3b5; --ui-primary-color:#08201d; --ui-primary-border:#4cc3b5;
+    --ui-field-bg:#1d3238; --ui-icon-bg:#1d3238;
+  }
+}
+
+.theme-preview-nocturno .theme-preview { background: linear-gradient(145deg,#fafaff,#e0e3fa); color: #6655cc; border-color: #c7c9ea; border-radius: 16px; }
+.theme-preview-petroleo .theme-preview { background: #f2f5f4; color: #12766f; border-color: #d5dedd; border-radius: 14px; }
+@media (prefers-color-scheme: dark) {
+  .theme-preview-nocturno .theme-preview { background: linear-gradient(145deg,#14152d,#090b1a); color: #a99bff; border-color: #383563; }
+  .theme-preview-petroleo .theme-preview { background: #0e1b1f; color: #4cc3b5; border-color: #2b4146; }
+}
+
+/* ─── Visualização em linha do tempo ───────────── */
+html[data-view='linha'] .sync-status:not(.is-offline):not(.is-pending):not(.is-syncing) { display:none; }
+.timeline-page {
+  min-height:calc(100dvh - var(--nav-h) - 8px - env(safe-area-inset-bottom));
+  font-variant-numeric:tabular-nums;
+}
+.tl-date { color:var(--muted); font-size:var(--fs-md); }
+.tl-hero { display:flex; align-items:baseline; gap:12px; margin-top:-6px; }
+.tl-hero b { font-family:var(--ui-heading-font); font-size:clamp(3rem,17vw,4.25rem); font-weight:700; letter-spacing:-.035em; line-height:1; }
+.tl-hero span { max-width:9ch; color:var(--muted); font-size:var(--fs-base); line-height:1.25; }
+.tl-line { margin:-8px 0 0; font-size:var(--fs-base); }
+.tl-day { flex:1; display:flex; flex-direction:column; list-style:none; margin:0; padding:0; }
+.tl-row { display:grid; grid-template-columns:48px 20px minmax(0,1fr); column-gap:12px; }
+.tl-time { font-size:var(--fs-md); font-weight:650; line-height:24px; text-align:right; }
+.tl-rail { position:relative; display:flex; justify-content:center; }
+.tl-dot { position:relative; z-index:1; width:12px; height:12px; margin-top:6px; border:3px solid var(--indigo); border-radius:50%; background:var(--surface); box-sizing:border-box; }
+.tl-event { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:24px; font-size:var(--fs-md); line-height:24px; color:inherit; text-decoration:none; }
+.tl-event i { color:var(--muted); font-style:normal; font-size:var(--fs-xl); line-height:1; }
+.tl-segment { flex-basis:0; min-height:34px; }
+.tl-segment .tl-rail::before { content:''; position:absolute; top:1px; bottom:1px; width:8px; border-radius:4px; box-sizing:border-box; background:var(--indigo); }
+.tl-segment.is-break .tl-rail::before { background:repeating-linear-gradient(135deg,var(--amber) 0 3px,transparent 3px 6px); }
+.tl-segment.is-ahead .tl-rail::before { background:none; border:1.5px dashed var(--muted); }
+.tl-segment > :last-child { display:flex; align-items:center; color:var(--muted); font-size:var(--fs-sm); }
+.tl-row.is-now { color:var(--indigo); font-weight:700; }
+.tl-row.is-now.is-paused { color:var(--amber); }
+.tl-row.is-now .tl-dot { width:18px; height:18px; margin-top:3px; border:4px solid var(--bg); background:currentColor; box-shadow:0 0 0 2px currentColor; }
+.tl-row.is-end { color:var(--muted); }
+.tl-row.is-end .tl-dot { border:2px dashed var(--muted); }
+.tl-empty { flex:1; color:var(--muted); }
+.tl-foot { display:flex; flex-direction:column; gap:10px; }
+.tl-bank { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--border); padding-top:12px; color:var(--muted); font-size:var(--fs-sm); }
+.tl-bank strong { color:var(--text); }
+.timeline-page .btn-big { justify-content:center; text-align:center; }
+html[data-theme] .timeline-page .btn-big.is-quiet { background:transparent; color:var(--indigo); border:2px solid var(--indigo); }
+
+.view-option .theme-preview { background:var(--bg); color:var(--indigo); border-color:var(--border); }
+.view-mini { display:flex; flex-direction:column; justify-content:space-between; height:100%; }
+.view-mini b { display:block; height:34px; border-radius:6px; background:currentColor; opacity:.8; }
+.view-mini i { display:block; height:6px; border-radius:3px; background:currentColor; opacity:.3; }
+.view-mini.is-linha { border-left:4px solid currentColor; padding-left:12px; justify-content:space-around; }
+.view-mini.is-linha i:nth-child(2) { width:60%; }
+.view-mini.is-linha i:nth-child(3) { width:80%; }
+.theme-section { margin:4px 0 -6px; font-size:var(--fs-base); }

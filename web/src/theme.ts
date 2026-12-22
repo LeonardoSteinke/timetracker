@@ -1,91 +1,76 @@
-export const THEMES = ['original', 'tempo', 'terminal', 'editorial', 'nocturno'] as const;
+/** Como a tela "Hoje" se organiza. O primeiro é o padrão. */
+export const VIEWS = ['linha', 'painel'] as const;
+
+export type View = (typeof VIEWS)[number];
+
+export const THEMES = ['nocturno', 'petroleo'] as const;
 
 export type Theme = (typeof THEMES)[number];
 
-const STORAGE_KEY = 'timetracker.theme';
-const ORIGINAL_STYLESHEET_ID = 'timetracker-original-theme';
-const MODERN_STYLESHEET_ID = 'timetracker-modern-theme';
+const THEME_KEY = 'timetracker.theme';
+const VIEW_KEY = 'timetracker.view';
 
 export const THEME_META: Record<Theme, { name: string; description: string; color: string; darkColor: string }> = {
-  original: {
-    name: 'Original',
-    description: 'O visual clássico, simples e familiar.',
-    color: '#4f46e5',
-    darkColor: '#0b1120',
-  },
-  tempo: {
-    name: 'Tempo',
-    description: 'Papel, tinta e precisão de instrumento.',
-    color: '#17211d',
-    darkColor: '#111714',
-  },
-  terminal: {
-    name: 'Terminal',
-    description: 'Monocromático, técnico e direto ao ponto.',
-    color: '#edf6ef',
-    darkColor: '#050b08',
-  },
-  editorial: {
-    name: 'Editorial',
-    description: 'Tipografia expressiva e cores de impressão.',
-    color: '#f2eadc',
-    darkColor: '#181410',
-  },
   nocturno: {
     name: 'Nocturno',
     description: 'Profundo, luminoso e confortável à noite.',
     color: '#eeefff',
     darkColor: '#070816',
   },
+  petroleo: {
+    name: 'Petróleo',
+    description: 'Limpo, com verde-azulado e âmbar no intervalo.',
+    color: '#f2f5f4',
+    darkColor: '#0e1b1f',
+  },
 };
 
-export function readTheme(): Theme {
+export const VIEW_META: Record<View, { name: string; description: string }> = {
+  linha: { name: 'Linha do tempo', description: 'O dia em sequência, com a hora de saída em destaque.' },
+  painel: { name: 'Painel', description: 'Cronômetro grande e a lista de registros.' },
+};
+
+// valor de um tema que não existe mais cai no padrão, o primeiro da lista
+function ler<T extends string>(key: string, validos: readonly T[]): T {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return THEMES.includes(saved as Theme) ? (saved as Theme) : 'original';
+    const saved = localStorage.getItem(key);
+    return validos.includes(saved as T) ? (saved as T) : validos[0];
   } catch {
-    return 'original';
+    return validos[0];
   }
 }
 
-export async function applyTheme(theme: Theme, persist = true): Promise<void> {
-  // O Vite remove o `id` do link ao extrair o CSS no build. Reencontramos a
-  // única folha compilada pelo caminho e a marcamos para as próximas trocas.
-  const modernStyles = document.querySelector<HTMLLinkElement>(`#${MODERN_STYLESHEET_ID}`)
-    ?? Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
-      .find((link) => link.id !== ORIGINAL_STYLESHEET_ID
-        && (link.href.includes('/assets/') || link.getAttribute('href') === '/src/styles.css'));
-  if (modernStyles) modernStyles.id = MODERN_STYLESHEET_ID;
-  const originalStyles = document.querySelector<HTMLLinkElement>(`#${ORIGINAL_STYLESHEET_ID}`);
-  const root = document.documentElement;
-
-  // As duas folhas bloqueiam o primeiro render e chegam totalmente parseadas.
-  // O React só é montado depois desta função, quando `media` já deixou uma — e
-  // somente uma — ativa. Nas trocas seguintes a operação continua síncrona.
-  if (originalStyles) originalStyles.media = theme === 'original' ? 'all' : 'not all';
-  if (modernStyles) modernStyles.media = theme === 'original' ? 'not all' : 'all';
-  root.dataset.theme = theme;
-  root.style.colorScheme = '';
-  root.style.visibility = '';
-  updateThemeColor(theme);
-  if (persist) {
-    try {
-      localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // O tema continua valendo nesta sessão quando o armazenamento está bloqueado.
-    }
+function gravar(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // A escolha continua valendo nesta sessão quando o armazenamento está bloqueado.
   }
 }
 
-function updateThemeColor(theme: Theme) {
-  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const meta = THEME_META[theme];
+export const readTheme = (): Theme => ler(THEME_KEY, THEMES);
+export const readView = (): View => ler(VIEW_KEY, VIEWS);
+
+function pintarBarra() {
+  const escuro = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  const meta = THEME_META[readTheme()];
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? meta.darkColor : meta.color);
+    ?.setAttribute('content', escuro ? meta.darkColor : meta.color);
+}
+
+export function applyTheme(theme: Theme, persist = true): void {
+  document.documentElement.dataset.theme = theme;
+  if (persist) gravar(THEME_KEY, theme);
+  pintarBarra();
+}
+
+export function applyView(view: View, persist = true): void {
+  document.documentElement.dataset.view = view;
+  if (persist) gravar(VIEW_KEY, view);
 }
 
 export function initializeTheme() {
-  void applyTheme(readTheme(), false);
-  window.matchMedia?.('(prefers-color-scheme: dark)')
-    .addEventListener?.('change', () => updateThemeColor(readTheme()));
+  applyTheme(readTheme(), false);
+  applyView(readView(), false);
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', pintarBarra);
 }
