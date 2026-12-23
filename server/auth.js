@@ -50,7 +50,7 @@ export function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     const user = db
-      .prepare('SELECT id, name, username, is_admin, invite_quota, password_changed_at FROM users WHERE id = ?')
+      .prepare('SELECT id, name, username, is_admin, invite_quota, password_changed_at, onboarded FROM users WHERE id = ?')
       .get(payload.uid);
     if (!user) return res.status(401).json({ error: 'sessão inválida' });
     // Token emitido antes da última troca de senha não vale mais — é o que faz
@@ -133,7 +133,7 @@ router.post('/register', loginLimiter, (req, res) => {
   // a corrida derruba a própria criação.
   const criar = db.transaction(() => {
     const info = db
-      .prepare('INSERT INTO users (name, username, password_hash, is_admin) VALUES (?,?,?,?)')
+      .prepare('INSERT INTO users (name, username, password_hash, is_admin, onboarded) VALUES (?,?,?,?,0)')
       .run(name, username, hash, ehMaster ? 1 : 0);
     const uid = info.lastInsertRowid;
 
@@ -164,7 +164,7 @@ router.post('/register', loginLimiter, (req, res) => {
   registrarAcesso(req, 'register_ok', username);
   avisar('Nova conta no TimeTracker', `${name} (@${username}) se cadastrou, de ${req.ip}.`);
   res.cookie(COOKIE, sign({ id, name, password_changed_at: 0 }), cookieOpts(req));
-  res.json({ id, name, username, is_admin: ehMaster ? 1 : 0 });
+  res.json({ id, name, username, is_admin: ehMaster ? 1 : 0, onboarded: 0 });
 });
 
 router.post('/login', loginLimiter, (req, res) => {
@@ -187,7 +187,7 @@ router.post('/login', loginLimiter, (req, res) => {
   }
   registrarAcesso(req, 'login_ok', username);
   res.cookie(COOKIE, sign(user), cookieOpts(req));
-  res.json({ id: user.id, name: user.name, username: user.username, is_admin: user.is_admin });
+  res.json({ id: user.id, name: user.name, username: user.username, is_admin: user.is_admin, onboarded: user.onboarded });
 });
 
 router.post('/logout', (req, res) => {
@@ -197,6 +197,12 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', requireAuth, (req, res) => {
   res.json(req.user);
+});
+
+/** Primeiros passos concluídos (ou pulados): não aparecem de novo. */
+router.post('/onboarded', requireAuth, (req, res) => {
+  db.prepare('UPDATE users SET onboarded = 1 WHERE id = ?').run(req.user.id);
+  res.json({ ok: true });
 });
 
 /**

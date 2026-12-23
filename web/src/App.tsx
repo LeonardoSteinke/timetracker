@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import Welcome from './pages/Welcome';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import InstallBanner from './install';
@@ -112,6 +113,7 @@ export default function App() {
   }
 
   if (!user) return <Login />;
+  if (user.onboarded === 0) return <Welcome />;
 
   return (
     <div className="app-shell">
@@ -130,6 +132,7 @@ export default function App() {
           <Route path="/historico" element={<History />} />
           <Route path="/dia/:date" element={<DayEditor />} />
           <Route path="/config" element={<Settings />} />
+          <Route path="/boas-vindas" element={<Welcome revendo />} />
           <Route path="/config/jornada" element={<SettingsJornada />} />
           <Route path="/config/notificacoes" element={<SettingsNotificacoes />} />
           <Route path="/config/preferencias" element={<SettingsPreferencias />} />

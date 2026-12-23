@@ -10,17 +10,13 @@ import {
   useLeaveGuard,
   useSettings,
 } from './shared';
+import { diaDe, distribuir } from '../../views';
 
 // ordem de exibição: segunda → domingo
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
-const SEG_A_SEX = [1, 2, 3, 4, 5];
 const SAIR = 'Há alterações não salvas na jornada. Sair mesmo assim?';
 
 type Schedule = Record<string, DayConfig>;
-
-function diaDe(schedule: Schedule, wd: number): DayConfig {
-  return schedule[wd] || schedule[String(wd)] || { expected: 0, break: 0 };
-}
 
 function totalSemanal(schedule: Schedule): number {
   return ORDER.reduce((soma, wd) => soma + (diaDe(schedule, wd).expected || 0), 0);
@@ -37,24 +33,6 @@ function vigenteEm(versoes: ScheduleVersion[], data: string): ScheduleVersion {
   let atual = versoes[0];
   for (const v of versoes) if (v.effective_from <= data) atual = v;
   return atual;
-}
-
-/**
- * Divide a carga semanal entre os dias que já têm jornada (seg–sex se nenhum
- * tiver). O resto da divisão vai, um minuto cada, para os primeiros dias.
- */
-function distribuir(schedule: Schedule, totalMin: number): Schedule {
-  const comJornada = ORDER.filter((wd) => diaDe(schedule, wd).expected > 0);
-  const dias = comJornada.length ? comJornada : SEG_A_SEX;
-  const base = Math.floor(totalMin / dias.length);
-  const resto = totalMin - base * dias.length;
-  const novo: Schedule = {};
-  for (const wd of ORDER) {
-    const i = dias.indexOf(wd);
-    const expected = i < 0 ? 0 : Math.min(1440, base + (i < resto ? 1 : 0));
-    novo[wd] = { ...diaDe(schedule, wd), expected };
-  }
-  return novo;
 }
 
 /**
