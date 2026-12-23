@@ -48,3 +48,17 @@ O estado persistente de produção é o SQLite em `data/`. Nunca altere a regra 
 Antes de concluir mudanças, rode `cd server && npm test` e
 `cd web && npm test && npm run build`. Confira visualmente as larguras de 320, 360, 390 e
 560 px e os modos claro/escuro quando mexer em CSS.
+
+### Roteiro de telas
+
+`e2e/telas.mjs` sobe um servidor descartável com relógio fixo, cria uma conta
+nova, passa pelo assistente e por todas as telas em 390 px (escuro) e 320 px
+(claro), nos temas Nocturno e Petróleo, e falha em erro de página, estouro de
+largura, rota sem imagem ou cor de um tema aparecendo no outro
+(`e2e/cores.mjs`: cor nova de tema entra lá também).
+
+**Toda mudança de tela ou de funcionalidade atualiza o roteiro:** ajuste
+`e2e/telas.mjs` (e `e2e/rotas.mjs` para rota nova), rode
+`cd e2e && npm ci && npm run telas` e inclua `docs/telas/` no mesmo commit.
+O diff das imagens é a revisão visual da mudança. `npm test` em `e2e/` só
+confere, sem gravar. Os dados são de exemplo: o repositório é público.

@@ -1,0 +1,12 @@
+{
+  "name": "timetracker-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "telas": "npm --prefix ../web run build && node telas.mjs",
+    "test": "node telas.mjs --sem-salvar"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}

@@ -1,0 +1,131 @@
+# Telas do TimeTracker
+
+Geradas por `cd e2e && npm run telas` com uma conta nova e dados de exemplo. Não edite à mão.
+
+### Entrar
+
+<img src="01-entrar.png" width="300" alt="Entrar">
+
+### Criar conta
+
+<img src="02-criar-conta.png" width="300" alt="Criar conta">
+
+### Apresentação: ponto
+
+<img src="03-apresentacao-ponto.png" width="300" alt="Apresentação: ponto">
+
+### Apresentação: banco de horas
+
+<img src="04-apresentacao-banco-de-horas.png" width="300" alt="Apresentação: banco de horas">
+
+### Apresentação: ferias e folgas
+
+<img src="05-apresentacao-ferias-e-folgas.png" width="300" alt="Apresentação: ferias e folgas">
+
+### Assistente: dias de trabalho
+
+<img src="06-assistente-dias.png" width="300" alt="Assistente: dias de trabalho">
+
+### Assistente: horas por semana
+
+<img src="07-assistente-horas.png" width="300" alt="Assistente: horas por semana">
+
+### Assistente: intervalo mínimo
+
+<img src="08-assistente-intervalo.png" width="300" alt="Assistente: intervalo mínimo">
+
+### Assistente: resumo
+
+<img src="09-assistente-resumo.png" width="300" alt="Assistente: resumo">
+
+### Assistente: ajuste dia a dia
+
+<img src="10-assistente-ajuste.png" width="300" alt="Assistente: ajuste dia a dia">
+
+### Assistente: tudo pronto
+
+<img src="11-assistente-fim.png" width="300" alt="Assistente: tudo pronto">
+
+### Hoje, sem nenhum registro
+
+<img src="12-hoje-primeiro-acesso.png" width="300" alt="Hoje, sem nenhum registro">
+
+### Confirmação do ponto
+
+<img src="13-hoje-confirmar-ponto.png" width="300" alt="Confirmação do ponto">
+
+### Hoje, trabalhando (linha do tempo)
+
+<img src="14-hoje-trabalhando.png" width="300" alt="Hoje, trabalhando (linha do tempo)">
+
+### Semana
+
+<img src="15-semana.png" width="300" alt="Semana">
+
+### Histórico
+
+<img src="16-historico.png" width="300" alt="Histórico">
+
+### Histórico: exceção em período
+
+<img src="17-historico-periodo.png" width="300" alt="Histórico: exceção em período">
+
+### Dia com a saída faltando
+
+<img src="18-dia-sem-saida.png" width="300" alt="Dia com a saída faltando">
+
+### Edição de um dia
+
+<img src="19-dia.png" width="300" alt="Edição de um dia">
+
+### Editar ou excluir um registro
+
+<img src="20-dia-editar-registro.png" width="300" alt="Editar ou excluir um registro">
+
+### Ajustes
+
+<img src="21-ajustes.png" width="300" alt="Ajustes">
+
+### Jornada
+
+<img src="22-ajustes-jornada.png" width="300" alt="Jornada">
+
+### Notificações
+
+<img src="23-ajustes-notificacoes.png" width="300" alt="Notificações">
+
+### Fuso e início da semana
+
+<img src="24-ajustes-preferencias.png" width="300" alt="Fuso e início da semana">
+
+### Conta e senha
+
+<img src="25-ajustes-conta.png" width="300" alt="Conta e senha">
+
+### Convites
+
+<img src="26-ajustes-convites.png" width="300" alt="Convites">
+
+### Aplicativo
+
+<img src="27-ajustes-aplicativo.png" width="300" alt="Aplicativo">
+
+### Temas
+
+<img src="28-ajustes-temas.png" width="300" alt="Temas">
+
+### Usuários e acessos
+
+<img src="29-usuarios.png" width="300" alt="Usuários e acessos">
+
+### Rever os primeiros passos
+
+<img src="30-rever-primeiros-passos.png" width="300" alt="Rever os primeiros passos">
+
+### Hoje na visualização Painel
+
+<img src="31-hoje-painel.png" width="300" alt="Hoje na visualização Painel">
+
+### Semana no tema Petróleo
+
+<img src="32-semana-petroleo.png" width="300" alt="Semana no tema Petróleo">

@@ -321,6 +321,10 @@ Todas as rotas exigem o cookie de sessão, exceto cadastro e login.
 | `POST` | `/api/admin/users/:id/password` | Redefine a senha de um usuário |
 | `DELETE` | `/api/admin/users/:id` | Exclui a conta e tudo que é dela |
 
+## Telas
+
+Todas as telas, geradas por um roteiro que cria uma conta nova: [docs/telas](docs/telas/README.md).
+
 ## Licença
 
 MIT.

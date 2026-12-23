@@ -43,7 +43,8 @@ app.get('/api/health', (req, res) => res.json({ ok: true, service: 'timetracker'
 // ── Versão do build ───────────────────────────────────────────────────────
 // O frontend carrega o id embutido no próprio bundle e compara com este. Se
 // divergir, ele limpa o cache do service worker e recarrega (src/version.ts).
-const webDir = path.join(__dirname, 'web', 'dist');
+// WEB_DIR: o roteiro de telas (e2e/) serve o build sem montar a imagem
+const webDir = process.env.WEB_DIR || path.join(__dirname, 'web', 'dist');
 const BUILD_ID = (() => {
   try {
     return JSON.parse(fs.readFileSync(path.join(webDir, 'version.json'), 'utf8')).build;
