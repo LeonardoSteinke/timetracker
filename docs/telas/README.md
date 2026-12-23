@@ -82,50 +82,54 @@ Geradas por `cd e2e && npm run telas` com uma conta nova e dados de exemplo. Nã
 
 <img src="20-dia-editar-registro.png" width="300" alt="Editar ou excluir um registro">
 
+### Novo registro
+
+<img src="21-dia-novo-registro.png" width="300" alt="Novo registro">
+
 ### Ajustes
 
-<img src="21-ajustes.png" width="300" alt="Ajustes">
+<img src="22-ajustes.png" width="300" alt="Ajustes">
 
 ### Jornada
 
-<img src="22-ajustes-jornada.png" width="300" alt="Jornada">
+<img src="23-ajustes-jornada.png" width="300" alt="Jornada">
 
 ### Notificações
 
-<img src="23-ajustes-notificacoes.png" width="300" alt="Notificações">
+<img src="24-ajustes-notificacoes.png" width="300" alt="Notificações">
 
 ### Fuso e início da semana
 
-<img src="24-ajustes-preferencias.png" width="300" alt="Fuso e início da semana">
+<img src="25-ajustes-preferencias.png" width="300" alt="Fuso e início da semana">
 
 ### Conta e senha
 
-<img src="25-ajustes-conta.png" width="300" alt="Conta e senha">
+<img src="26-ajustes-conta.png" width="300" alt="Conta e senha">
 
 ### Convites
 
-<img src="26-ajustes-convites.png" width="300" alt="Convites">
+<img src="27-ajustes-convites.png" width="300" alt="Convites">
 
 ### Aplicativo
 
-<img src="27-ajustes-aplicativo.png" width="300" alt="Aplicativo">
+<img src="28-ajustes-aplicativo.png" width="300" alt="Aplicativo">
 
 ### Temas
 
-<img src="28-ajustes-temas.png" width="300" alt="Temas">
+<img src="29-ajustes-temas.png" width="300" alt="Temas">
 
 ### Usuários e acessos
 
-<img src="29-usuarios.png" width="300" alt="Usuários e acessos">
+<img src="30-usuarios.png" width="300" alt="Usuários e acessos">
 
 ### Rever os primeiros passos
 
-<img src="30-rever-primeiros-passos.png" width="300" alt="Rever os primeiros passos">
+<img src="31-rever-primeiros-passos.png" width="300" alt="Rever os primeiros passos">
 
 ### Hoje na visualização Painel
 
-<img src="31-hoje-painel.png" width="300" alt="Hoje na visualização Painel">
+<img src="32-hoje-painel.png" width="300" alt="Hoje na visualização Painel">
 
 ### Semana no tema Petróleo
 
-<img src="32-semana-petroleo.png" width="300" alt="Semana no tema Petróleo">
+<img src="33-semana-petroleo.png" width="300" alt="Semana no tema Petróleo">
