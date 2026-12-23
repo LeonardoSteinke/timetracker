@@ -321,6 +321,10 @@ Todas as rotas exigem o cookie de sessão, exceto cadastro e login.
 | `POST` | `/api/admin/users/:id/password` | Redefine a senha de um usuário |
 | `DELETE` | `/api/admin/users/:id` | Exclui a conta e tudo que é dela |
 
+## Vários trabalhos
+
+Em Ajustes, Trabalhos: cada um tem seus pontos, jornada, férias e banco de horas, e um seletor no topo troca entre eles.
+
 ## Telas
 
 Todas as telas, geradas por um roteiro que cria uma conta nova: [docs/telas](docs/telas/README.md).

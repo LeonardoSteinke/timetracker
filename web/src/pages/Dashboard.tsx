@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { filaDoTrabalho, jobSelecionado } from '../jobs';
 import { hojePendente, tom } from '../views';
 import { api, Punch, PunchKind, TodayResponse } from '../api';
 import { useAuth } from '../auth';
@@ -236,7 +237,7 @@ export default function Dashboard() {
     );
   }
 
-  const view = juntarPendentes(data, fila);
+  const view = juntarPendentes(data, filaDoTrabalho(fila, jobSelecionado()));
   const punches = view.today.punches;
   const live = liveCompute(punches, now);
   const workedMin = live.workedSec / 60;

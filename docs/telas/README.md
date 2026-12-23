@@ -126,10 +126,50 @@ Geradas por `cd e2e && npm run telas` com uma conta nova e dados de exemplo. Nã
 
 <img src="31-rever-primeiros-passos.png" width="300" alt="Rever os primeiros passos">
 
+### Trabalhos, com um só
+
+<img src="32-trabalhos-um.png" width="300" alt="Trabalhos, com um só">
+
+### Novo trabalho: nome
+
+<img src="33-novo-trabalho-nome.png" width="300" alt="Novo trabalho: nome">
+
+### Novo trabalho: jornada
+
+<img src="34-novo-trabalho-resumo.png" width="300" alt="Novo trabalho: jornada">
+
+### Hoje no segundo trabalho, com os dois abertos
+
+<img src="35-hoje-segundo-trabalho.png" width="300" alt="Hoje no segundo trabalho, com os dois abertos">
+
+### Hoje no primeiro trabalho
+
+<img src="36-hoje-primeiro-trabalho.png" width="300" alt="Hoje no primeiro trabalho">
+
+### Semana do segundo trabalho
+
+<img src="37-semana-segundo-trabalho.png" width="300" alt="Semana do segundo trabalho">
+
+### Período valendo para todos os trabalhos
+
+<img src="38-periodo-todos-os-trabalhos.png" width="300" alt="Período valendo para todos os trabalhos">
+
+### Trabalhos, com dois
+
+<img src="39-trabalhos-dois.png" width="300" alt="Trabalhos, com dois">
+
+### Um trabalho encerrado
+
+<img src="40-trabalhos-encerrado.png" width="300" alt="Um trabalho encerrado">
+
+### Histórico de um trabalho encerrado
+
+<img src="41-historico-encerrado.png" width="300" alt="Histórico de um trabalho encerrado">
+
 ### Hoje na visualização Painel
 
-<img src="32-hoje-painel.png" width="300" alt="Hoje na visualização Painel">
+<img src="42-hoje-painel.png" width="300" alt="Hoje na visualização Painel">
 
 ### Semana no tema Petróleo
 
-<img src="33-semana-petroleo.png" width="300" alt="Semana no tema Petróleo">
+<img src="43-semana-petroleo.png" width="300" alt="Semana no tema Petróleo">

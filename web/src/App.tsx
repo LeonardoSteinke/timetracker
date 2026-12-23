@@ -1,4 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import JobSwitcher from './components/JobSwitcher';
+import { JobsProvider, useJobs } from './jobsContext';
+import SettingsTrabalhos from './pages/Settings/Trabalhos';
 import Welcome from './pages/Welcome';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -89,8 +92,9 @@ function ConnectionStatus({ userId }: { userId: number }) {
   );
 }
 
-export default function App() {
+function Casco() {
   const { user, loading } = useAuth();
+  const { job } = useJobs();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   // O aparelho já assinado reapresenta sua assinatura ao servidor a cada
@@ -125,8 +129,10 @@ export default function App() {
           <ConnectionStatus userId={user.id} />
         </header>
         <InstallBanner />
+        <JobSwitcher />
         <HeaderSlot.Provider value={slot}>
-        <Routes>
+        {/* trocar de trabalho recarrega a tela inteira */}
+        <Routes key={job ?? 0}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/semana" element={<Week />} />
           <Route path="/historico" element={<History />} />
@@ -134,6 +140,8 @@ export default function App() {
           <Route path="/config" element={<Settings />} />
           <Route path="/boas-vindas" element={<Welcome revendo />} />
           <Route path="/config/jornada" element={<SettingsJornada />} />
+          <Route path="/config/trabalhos" element={<SettingsTrabalhos />} />
+          <Route path="/config/trabalhos/novo" element={<Welcome novoTrabalho />} />
           <Route path="/config/notificacoes" element={<SettingsNotificacoes />} />
           <Route path="/config/preferencias" element={<SettingsPreferencias />} />
           <Route path="/config/conta" element={<SettingsConta />} />
@@ -149,5 +157,14 @@ export default function App() {
       </main>
       <BottomNav />
     </div>
+  );
+}
+
+export default function App() {
+  const { user } = useAuth();
+  return (
+    <JobsProvider userId={user?.id ?? 0}>
+      <Casco key={user?.id ?? 0} />
+    </JobsProvider>
   );
 }

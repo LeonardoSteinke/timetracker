@@ -7,6 +7,8 @@ export const ROTAS = [
   '/dia/:date',
   '/config',
   '/config/jornada',
+  '/config/trabalhos',
+  '/config/trabalhos/novo',
   '/config/notificacoes',
   '/config/preferencias',
   '/config/conta',

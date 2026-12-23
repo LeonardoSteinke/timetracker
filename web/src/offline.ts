@@ -10,6 +10,7 @@
  * Nada aqui recalcula saldo — o servidor continua sendo a fonte de verdade;
  * offline a gente só mostra o que dá para calcular a partir dos pontos do dia.
  */
+import { jobSelecionado } from './jobs';
 import { api, ApiError, DaySummary, Punch, Settings, TodayResponse, User } from './api';
 import { dataNoFuso } from './util';
 
@@ -26,6 +27,8 @@ export type PontoPendente = {
   userId: number;
   ts: string;
   note?: string | null;
+  /** Trabalho no momento do toque. Ausente = o único que havia. */
+  job?: number;
   /** Ponto que o usuário mandou gravar mesmo com o aviso de intervalo curto. */
   force?: boolean;
 };
@@ -96,9 +99,11 @@ export function isNetworkError(e: unknown): boolean {
 // ─── Retratos do último estado online ───────────────────────────────────────
 export const cacheUser = (u: User | null) => (u ? gravar(K_USER, u) : localStorage.removeItem(K_USER));
 export const getCachedUser = () => ler<User>(K_USER);
-export const cacheSettings = (s: Settings) => gravar(K_SETTINGS, s);
-export const getCachedSettings = () => ler<Settings>(K_SETTINGS);
-export const cacheToday = (d: TodayResponse) => gravar(K_HOJE, d);
+// um retrato por trabalho; sem escolha (um trabalho só) a chave é a de sempre
+const doTrabalho = (chave: string, job = jobSelecionado()) => (job == null ? chave : `${chave}:${job}`);
+export const cacheSettings = (s: Settings, job?: number) => gravar(doTrabalho(K_SETTINGS, job), s);
+export const getCachedSettings = () => ler<Settings>(doTrabalho(K_SETTINGS));
+export const cacheToday = (d: TodayResponse, job?: number) => gravar(doTrabalho(K_HOJE, job), d);
 
 /**
  * Último retrato do dia. Se ele for de ontem (app aberto offline no dia
@@ -106,7 +111,7 @@ export const cacheToday = (d: TodayResponse) => gravar(K_HOJE, d);
  * o saldo total fica congelado no valor da última sincronização.
  */
 export function getCachedToday(): TodayResponse | null {
-  const snap = ler<TodayResponse>(K_HOJE);
+  const snap = ler<TodayResponse>(doTrabalho(K_HOJE));
   if (!snap) return null;
   const hoje = dataNoFuso(new Date().toISOString(), snap.timezone);
   if (snap.today.date === hoje) return snap;
@@ -159,7 +164,8 @@ function novoId(): string {
 
 /** Enfileira um ponto e devolve o registro pendente para exibição imediata. */
 export function enfileirar(userId: number, ts: string, note?: string | null, force = false): PontoPendente {
-  const p: PontoPendente = { clientId: novoId(), userId, ts, note: note ?? null, force };
+  const job = jobSelecionado() ?? undefined;
+  const p: PontoPendente = { clientId: novoId(), userId, ts, note: note ?? null, force, job };
   setFila([...getFila(), p]);
   return p;
 }
@@ -186,12 +192,19 @@ export async function enviarFila(userId: number): Promise<void> {
       try {
         // `force`: o aviso de intervalo curto já foi respondido na tela, aqui
         // não dá para perguntar de novo — e sem isso o ponto seria descartado.
-        await api.post('/api/punches', {
+        const corpo = {
           clientId: p.clientId,
           ts: p.ts,
           note: p.note || undefined,
           force: p.force || undefined,
-        });
+        };
+        try {
+          await api.postSemTrabalho(p.job ? `/api/punches?job=${p.job}` : '/api/punches', corpo);
+        } catch (e) {
+          // trabalho excluído em outro aparelho: melhor cair no primeiro que sumir
+          if (!(p.job && e instanceof ApiError && e.status === 404)) throw e;
+          await api.postSemTrabalho('/api/punches', corpo);
+        }
         sent = true;
       } catch (e) {
         if (isNetworkError(e)) {
