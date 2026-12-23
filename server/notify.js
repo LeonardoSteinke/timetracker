@@ -11,6 +11,7 @@ import db from './db.js';
 import { pushHabilitado, enviar } from './push.js';
 import { getSettings, rangeSummaries } from './summary.js';
 import { localDateKey, localTimeKey, fmtMinutes, remainingWithBreak } from './time.js';
+import { listarTrabalhos } from './jobs.js';
 
 /**
  * Acima disso quem está fora não está no almoço — foi embora. Mesmo teto que o
@@ -18,12 +19,24 @@ import { localDateKey, localTimeKey, fmtMinutes, remainingWithBreak } from './ti
  */
 const TETO_INTERVALO_MIN = 120;
 
-const jaAvisado = db.prepare('SELECT 1 FROM notifications_sent WHERE user_id = ? AND kind = ? AND key = ?');
-const marcarAvisado = db.prepare('INSERT OR IGNORE INTO notifications_sent (user_id, kind, key) VALUES (?,?,?)');
+const jaAvisado = db.prepare('SELECT 1 FROM notifications_sent WHERE user_id = ? AND job_id = ? AND kind = ? AND key = ?');
+const marcarAvisado = db.prepare('INSERT OR IGNORE INTO notifications_sent (user_id, job_id, kind, key) VALUES (?,?,?,?)');
 
 /** Avisos pendentes deste usuário agora — lista vazia é o caso normal. */
 export function gatilhos(userId, nowIso) {
-  const settings = getSettings(userId);
+  const ativos = listarTrabalhos(userId).filter((j) => !j.archived_at);
+  return ativos.flatMap((job) =>
+    gatilhosDoTrabalho(userId, nowIso, job.id).map((aviso) => ({
+      ...aviso,
+      jobId: job.id,
+      // o nome só ajuda quem tem mais de um
+      title: ativos.length > 1 ? `${job.name}: ${aviso.title}` : aviso.title,
+    }))
+  );
+}
+
+function gatilhosDoTrabalho(userId, nowIso, jobId) {
+  const settings = getSettings(userId, nowIso, jobId);
   const hoje = localDateKey(nowIso, settings.timezone);
   const [dia] = rangeSummaries(userId, hoje, hoje, settings, nowIso);
   const avisos = [];
@@ -104,17 +117,17 @@ async function tick() {
   for (const { user_id: uid } of usuarios) {
     try {
       for (const aviso of gatilhos(uid, nowIso)) {
-        if (jaAvisado.get(uid, aviso.kind, aviso.key)) continue;
+        if (jaAvisado.get(uid, aviso.jobId, aviso.kind, aviso.key)) continue;
         // Marca antes de enviar: o gatilho aconteceu uma vez só, e uma falha de
         // entrega não pode virar uma tentativa por minuto até o fim do dia.
-        marcarAvisado.run(uid, aviso.kind, aviso.key);
+        marcarAvisado.run(uid, aviso.jobId, aviso.kind, aviso.key);
 
         const subs = db.prepare('SELECT * FROM push_subscriptions WHERE user_id = ?').all(uid);
         for (const sub of subs) {
           const { morta } = await enviar(sub, {
             title: aviso.title,
             body: aviso.body,
-            tag: aviso.kind,
+            tag: `${aviso.kind}-${aviso.jobId}`,
           });
           if (morta) db.prepare('DELETE FROM push_subscriptions WHERE id = ?').run(sub.id);
         }

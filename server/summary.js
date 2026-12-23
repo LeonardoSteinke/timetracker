@@ -1,5 +1,6 @@
 import db, { DEFAULT_SCHEDULE, DEFAULT_MIN_BREAK, DEFAULT_TOLERANCE, NOTIFY_DEFAULTS, SCHEDULE_BASE } from './db.js';
 import { localDateKey, weekdayOf, computeDay, dayBalance } from './time.js';
+import { trabalho } from './jobs.js';
 
 function parseSchedule(json) {
   try {
@@ -17,7 +18,7 @@ function parseSchedule(json) {
  * `schedule`/`schedule_from` são a versão que vale hoje — é o que a tela edita
  * e o que o modo offline usa.
  */
-export function getSettings(userId, nowIso = new Date().toISOString()) {
+export function getSettings(userId, nowIso = new Date().toISOString(), jobId = null) {
   const row = db.prepare('SELECT * FROM settings WHERE user_id = ?').get(userId);
   const base = row
     ? { ...row }
@@ -29,12 +30,17 @@ export function getSettings(userId, nowIso = new Date().toISOString()) {
         predict_min_break: 1,
         ...NOTIFY_DEFAULTS,
       };
+  // jornada, tolerância e intervalo são do trabalho; o resto é da conta
+  const job = trabalho(userId, jobId);
+  base.job_id = job.id;
+  base.tolerance_minutes = job.tolerance_minutes;
+  base.min_break_minutes = job.min_break_minutes;
   const mudancas = db
-    .prepare('SELECT effective_from, schedule FROM schedule_versions WHERE user_id = ? AND effective_from > ? ORDER BY effective_from')
-    .all(userId, SCHEDULE_BASE)
+    .prepare('SELECT effective_from, schedule FROM schedule_versions WHERE user_id = ? AND job_id = ? AND effective_from > ? ORDER BY effective_from')
+    .all(userId, job.id, SCHEDULE_BASE)
     .map((v) => ({ effective_from: v.effective_from, schedule: parseSchedule(v.schedule) }));
   const schedules = [
-    { effective_from: SCHEDULE_BASE, schedule: row ? parseSchedule(row.schedule) : DEFAULT_SCHEDULE },
+    { effective_from: SCHEDULE_BASE, schedule: parseSchedule(job.schedule) },
     ...mudancas,
   ];
   const settings = { ...base, schedules };
@@ -71,10 +77,10 @@ function expectedFor(dateKey, settings, override) {
 }
 
 /** Exceções do usuário entre duas datas, indexadas por 'YYYY-MM-DD'. */
-export function overridesInRange(userId, fromKey, toKey) {
+export function overridesInRange(userId, jobId, fromKey, toKey) {
   const rows = db
-    .prepare('SELECT date, kind, expected, note FROM day_overrides WHERE user_id = ? AND date BETWEEN ? AND ?')
-    .all(userId, fromKey, toKey);
+    .prepare('SELECT date, kind, expected, note FROM day_overrides WHERE user_id = ? AND job_id = ? AND date BETWEEN ? AND ?')
+    .all(userId, jobId, fromKey, toKey);
   return new Map(rows.map((r) => [r.date, r]));
 }
 
@@ -91,7 +97,7 @@ export function addDays(dateKey, n) {
  * nenhum dos dois casos faz sentido gerar saldo negativo.
  */
 export function activeWindow(userId, settings, nowIso) {
-  const first = db.prepare('SELECT MIN(ts) AS m FROM punches WHERE user_id = ?').get(userId);
+  const first = db.prepare('SELECT MIN(ts) AS m FROM punches WHERE user_id = ? AND job_id = ?').get(userId, settings.job_id);
   return {
     start: first?.m ? localDateKey(first.m, settings.timezone) : null,
     end: localDateKey(nowIso, settings.timezone),
@@ -108,8 +114,8 @@ export function rangeSummaries(userId, fromKey, toKey, settings, nowIso) {
   const fromIso = addDays(fromKey, -1) + 'T00:00:00.000Z';
   const toIso = addDays(toKey, 2) + 'T00:00:00.000Z';
   const rows = db
-    .prepare('SELECT id, ts, kind, note FROM punches WHERE user_id = ? AND ts >= ? AND ts < ? ORDER BY ts')
-    .all(userId, fromIso, toIso);
+    .prepare('SELECT id, ts, kind, note FROM punches WHERE user_id = ? AND job_id = ? AND ts >= ? AND ts < ? ORDER BY ts')
+    .all(userId, settings.job_id, fromIso, toIso);
 
   const byDay = new Map();
   for (const p of rows) {
@@ -118,7 +124,7 @@ export function rangeSummaries(userId, fromKey, toKey, settings, nowIso) {
     byDay.get(key).push(p);
   }
 
-  const overrides = overridesInRange(userId, fromKey, toKey);
+  const overrides = overridesInRange(userId, settings.job_id, fromKey, toKey);
   const todayKey = localDateKey(nowIso, settings.timezone);
   const win = activeWindow(userId, settings, nowIso);
   // dias em que uma jornada nova começa, para a tela poder marcar a troca

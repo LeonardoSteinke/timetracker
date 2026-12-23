@@ -2,20 +2,21 @@ import express from 'express';
 import { z } from 'zod';
 import db from '../db.js';
 import { requireAuth } from '../auth.js';
+import { comTrabalho } from '../jobs.js';
 import { isDateKey } from '../time.js';
 import { getSettings, addDays, scheduledFor } from '../summary.js';
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, comTrabalho);
 
 const dateSchema = z.string().refine(isDateKey);
 const KINDS = ['holiday', 'vacation', 'sick', 'dayoff', 'custom'];
 const MAX_RANGE_DAYS = 366;
 
 const upsert = db.prepare(
-  `INSERT INTO day_overrides (user_id, date, kind, expected, note)
-   VALUES (@uid, @date, @kind, @expected, @note)
-   ON CONFLICT(user_id, date) DO UPDATE SET
+  `INSERT INTO day_overrides (user_id, job_id, date, kind, expected, note)
+   VALUES (@uid, @job, @date, @kind, @expected, @note)
+   ON CONFLICT(user_id, job_id, date) DO UPDATE SET
      kind = @kind, expected = @expected, note = @note`
 );
 
@@ -31,8 +32,8 @@ router.get('/', (req, res) => {
   const from = String(req.query.from || '0000-01-01');
   const to = String(req.query.to || '9999-12-31');
   const rows = db
-    .prepare('SELECT date, kind, expected, note FROM day_overrides WHERE user_id = ? AND date BETWEEN ? AND ? ORDER BY date')
-    .all(req.user.id, from, to);
+    .prepare('SELECT date, kind, expected, note FROM day_overrides WHERE user_id = ? AND job_id = ? AND date BETWEEN ? AND ? ORDER BY date')
+    .all(req.user.id, req.job.id, from, to);
   res.json({ overrides: rows });
 });
 
@@ -66,13 +67,14 @@ router.put('/range', (req, res) => {
 
   const dates = eachDay(from, to);
   // a jornada que valia em cada dia, não a de hoje
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const alvo = onlyWorkdays ? dates.filter((d) => scheduledFor(d, settings) > 0) : dates;
 
   db.transaction(() => {
     for (const date of alvo) {
       upsert.run({
         uid: req.user.id,
+        job: req.job.id,
         date,
         kind,
         expected: kind === 'custom' ? expected : null,
@@ -89,8 +91,8 @@ router.delete('/range', (req, res) => {
   const to = String(req.query.to || '');
   if (!isDateKey(from) || !isDateKey(to)) return res.status(400).json({ error: 'datas inválidas' });
   const info = db
-    .prepare('DELETE FROM day_overrides WHERE user_id = ? AND date BETWEEN ? AND ?')
-    .run(req.user.id, from, to);
+    .prepare('DELETE FROM day_overrides WHERE user_id = ? AND job_id = ? AND date BETWEEN ? AND ?')
+    .run(req.user.id, req.job.id, from, to);
   res.json({ ok: true, days: info.changes });
 });
 
@@ -113,6 +115,7 @@ router.put('/:date', (req, res) => {
 
   upsert.run({
     uid: req.user.id,
+    job: req.job.id,
     date: req.params.date,
     kind,
     expected: kind === 'custom' ? expected : null,
@@ -125,8 +128,8 @@ router.put('/:date', (req, res) => {
 router.delete('/:date', (req, res) => {
   if (!isDateKey(req.params.date)) return res.status(400).json({ error: 'data inválida' });
   const info = db
-    .prepare('DELETE FROM day_overrides WHERE user_id = ? AND date = ?')
-    .run(req.user.id, req.params.date);
+    .prepare('DELETE FROM day_overrides WHERE user_id = ? AND job_id = ? AND date = ?')
+    .run(req.user.id, req.job.id, req.params.date);
   if (info.changes === 0) return res.status(404).json({ error: 'não encontrado' });
   res.json({ ok: true });
 });
