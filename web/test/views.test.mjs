@@ -96,3 +96,22 @@ test('saldo zero não é verde nem vermelho', () => {
   assert.equal(tom(5), 'pos');
   assert.equal(tom(-5), 'neg');
 });
+
+const { montarJornada } = await import('data:text/javascript,' + encodeURIComponent(saida.outputFiles[0].text));
+const previstos = (j) => [0, 1, 2, 3, 4, 5, 6].map((d) => j[d].expected);
+
+test('44h de segunda a sexta dá 8h48 por dia', () => {
+  const j = montarJornada([1, 2, 3, 4, 5], 2640);
+  assert.deepEqual(previstos(j), [0, 528, 528, 528, 528, 528, 0]);
+  assert.equal(j[1].break, 60);
+  assert.equal(j[6].break, 0);
+});
+
+test('o resto da divisão vai para os primeiros dias e o total fecha', () => {
+  const j = montarJornada([6, 1, 3], 1000);
+  assert.deepEqual(previstos(j), [0, 334, 0, 333, 0, 0, 333]);
+});
+
+test('sem dia escolhido não há jornada', () => {
+  assert.deepEqual(previstos(montarJornada([], 2640)), [0, 0, 0, 0, 0, 0, 0]);
+});

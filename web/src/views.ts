@@ -1,5 +1,5 @@
 /** Contas das telas Semana e Histórico, fora do React para poderem ser testadas. */
-import type { DayOverride, DaySummary } from './api';
+import type { DayConfig, DayOverride, DaySummary } from './api';
 import { fmtMin, OVERRIDE_LABEL } from './util';
 
 export type Escala = { de: number; ate: number };
@@ -74,4 +74,41 @@ export function somarMinutos(hora: string, delta: number): string {
   if (!hora || Number.isNaN(h + m)) return hora;
   const total = Math.min(1439, Math.max(0, h * 60 + m + delta));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export type Jornada = Record<string, DayConfig>;
+
+/** Ordem de exibição e de sobra da divisão: segunda → domingo. */
+export const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+export function diaDe(schedule: Jornada, wd: number): DayConfig {
+  return schedule[wd] || schedule[String(wd)] || { expected: 0, break: 0 };
+}
+
+/**
+ * Divide a carga semanal entre os dias que já têm jornada (seg–sex se nenhum
+ * tiver). O resto da divisão vai, um minuto cada, para os primeiros dias.
+ */
+export function distribuir(schedule: Jornada, totalMin: number): Jornada {
+  const comJornada = ORDEM_DIAS.filter((wd) => diaDe(schedule, wd).expected > 0);
+  const dias = comJornada.length ? comJornada : [1, 2, 3, 4, 5];
+  const base = Math.floor(totalMin / dias.length);
+  const resto = totalMin - base * dias.length;
+  const novo: Jornada = {};
+  for (const wd of ORDEM_DIAS) {
+    const i = dias.indexOf(wd);
+    const expected = i < 0 ? 0 : Math.min(1440, base + (i < resto ? 1 : 0));
+    novo[wd] = { ...diaDe(schedule, wd), expected };
+  }
+  return novo;
+}
+
+/** Jornada a partir dos dias trabalhados e das horas por semana. */
+export function montarJornada(dias: number[], semanalMin: number): Jornada {
+  const vazia: Jornada = {};
+  for (const wd of ORDEM_DIAS) {
+    vazia[wd] = dias.includes(wd) ? { expected: 1, break: 60 } : { expected: 0, break: 0 };
+  }
+  // sem dia nenhum o `distribuir` assumiria seg–sex, que não foi o pedido
+  return dias.length ? distribuir(vazia, semanalMin) : vazia;
 }

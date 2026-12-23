@@ -35,7 +35,14 @@ export const api = {
 };
 
 // ─── Tipos compartilhados com o backend ──────────────────────────────────────
-export type User = { id: number; name: string; username: string; is_admin: number };
+export type User = {
+  id: number;
+  name: string;
+  username: string;
+  is_admin: number;
+  /** 0 = conta nova que ainda não viu os primeiros passos. */
+  onboarded?: number;
+};
 
 /** Estado do convite; o servidor o deriva das datas. */
 export type InviteEstado = 'pendente' | 'aceito' | 'expirado';

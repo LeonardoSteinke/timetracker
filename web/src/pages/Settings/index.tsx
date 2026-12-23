@@ -68,6 +68,7 @@ export default function Settings() {
       <nav className="set-group">
         <Item to="/config/notificacoes" title="Notificações" value={r.avisos} />
         <Item to="/config/temas" title="Temas" value={`${VIEW_META[readView()].name}, ${THEME_META[readTheme()].name}`} />
+        <Item to="/boas-vindas" title="Primeiros passos" />
         <Item to="/config/aplicativo" title="Aplicativo" value={standalone ? 'instalado' : 'no navegador'} />
       </nav>
 

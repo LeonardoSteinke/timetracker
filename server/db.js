@@ -195,6 +195,12 @@ if (!userCols.includes('password_changed_at')) {
   db.exec('ALTER TABLE users ADD COLUMN password_changed_at INTEGER NOT NULL DEFAULT 0');
 }
 
+// ── Primeiros passos ────────────────────────────────────────────────────────
+// Padrão 1: quem já tinha conta não vê a apresentação; o cadastro grava 0.
+if (!userCols.includes('onboarded')) {
+  db.exec('ALTER TABLE users ADD COLUMN onboarded INTEGER NOT NULL DEFAULT 1');
+}
+
 // ── Convite revogado deixou de existir ───────────────────────────────────────
 // A primeira versão marcava `revoked_at` e mantinha a linha na lista, e um
 // convite cujo convidado fosse excluído virava "aceito por ninguém". Agora
