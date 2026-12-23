@@ -10,6 +10,7 @@ import { migrateAlternatingPunches, migrateTruncateSeconds } from './normalize.j
 import authRouter from './auth.js';
 import punchesRouter from './routes/punches.js';
 import settingsRouter from './routes/settings.js';
+import jobsRouter from './routes/jobs.js';
 import reportsRouter from './routes/reports.js';
 import overridesRouter from './routes/overrides.js';
 import pushRouter from './routes/push.js';
@@ -74,6 +75,7 @@ app.use(
 app.use('/api/auth', authRouter);
 app.use('/api/punches', punchesRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/jobs', jobsRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/overrides', overridesRouter);
 app.use('/api/push', pushRouter);

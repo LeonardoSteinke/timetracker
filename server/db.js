@@ -236,4 +236,112 @@ if (inviteCols.includes('revoked_at')) {
   console.log('migração: convites reconstruídos (revogado apaga, convidado excluído leva o convite)');
 }
 
+// ── Vários trabalhos ────────────────────────────────────────────────────────
+// Jornada, tolerância e intervalo mínimo passam a ser do trabalho; fuso, início
+// da semana e avisos continuam na conta (`settings`, cujas colunas de jornada
+// ficam só como valor de partida do primeiro trabalho).
+export const NOME_PRIMEIRO_TRABALHO = 'Trabalho 1';
+
+/** O trabalho que vale quando ninguém diz qual: o primeiro não encerrado. */
+const ORDEM_DO_PRIMEIRO = 'archived_at IS NOT NULL, position, id';
+
+if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'jobs'").get()) {
+  // cópia de antes: a migração reconstrói tabelas e não tem caminho de volta
+  if (db.prepare('SELECT 1 FROM users LIMIT 1').get()) {
+    const copias = path.join(DATA_DIR, 'backups');
+    fs.mkdirSync(copias, { recursive: true });
+    const destino = path.join(copias, 'antes-dos-trabalhos.db');
+    fs.rmSync(destino, { force: true });
+    db.prepare('VACUUM INTO ?').run(destino);
+  }
+
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE jobs (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name              TEXT NOT NULL,
+        position          INTEGER NOT NULL DEFAULT 0,
+        archived_at       TEXT,
+        schedule          TEXT NOT NULL,
+        tolerance_minutes INTEGER NOT NULL,
+        min_break_minutes INTEGER NOT NULL
+      );
+      CREATE INDEX idx_jobs_user ON jobs(user_id);
+
+      INSERT INTO jobs (user_id, name, schedule, tolerance_minutes, min_break_minutes)
+        SELECT user_id, '${NOME_PRIMEIRO_TRABALHO}', schedule, tolerance_minutes, min_break_minutes FROM settings;
+
+      ALTER TABLE punches ADD COLUMN job_id INTEGER;
+      UPDATE punches SET job_id = (SELECT id FROM jobs j WHERE j.user_id = punches.user_id);
+
+      CREATE TABLE day_overrides_novo (
+        user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        job_id   INTEGER NOT NULL DEFAULT 0,
+        date     TEXT NOT NULL,
+        kind     TEXT NOT NULL CHECK (kind IN ('holiday','vacation','sick','dayoff','custom')),
+        expected INTEGER,
+        note     TEXT,
+        PRIMARY KEY (user_id, job_id, date)
+      );
+      INSERT INTO day_overrides_novo
+        SELECT o.user_id, COALESCE(j.id, 0), o.date, o.kind, o.expected, o.note
+        FROM day_overrides o LEFT JOIN jobs j ON j.user_id = o.user_id;
+      DROP TABLE day_overrides;
+      ALTER TABLE day_overrides_novo RENAME TO day_overrides;
+
+      CREATE TABLE schedule_versions_novo (
+        user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        job_id         INTEGER NOT NULL DEFAULT 0,
+        effective_from TEXT NOT NULL,
+        schedule       TEXT NOT NULL,
+        PRIMARY KEY (user_id, job_id, effective_from)
+      );
+      INSERT INTO schedule_versions_novo
+        SELECT v.user_id, COALESCE(j.id, 0), v.effective_from, v.schedule
+        FROM schedule_versions v LEFT JOIN jobs j ON j.user_id = v.user_id;
+      DROP TABLE schedule_versions;
+      ALTER TABLE schedule_versions_novo RENAME TO schedule_versions;
+
+      CREATE TABLE notifications_sent_novo (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        job_id  INTEGER NOT NULL DEFAULT 0,
+        kind    TEXT NOT NULL,
+        key     TEXT NOT NULL,
+        sent_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, job_id, kind, key)
+      );
+      INSERT INTO notifications_sent_novo
+        SELECT n.user_id, COALESCE(j.id, 0), n.kind, n.key, n.sent_at
+        FROM notifications_sent n LEFT JOIN jobs j ON j.user_id = n.user_id;
+      DROP TABLE notifications_sent;
+      ALTER TABLE notifications_sent_novo RENAME TO notifications_sent;
+    `);
+  })();
+}
+
+// Rede de segurança: nada fica sem trabalho. Conta nova ganha o primeiro junto
+// com os ajustes, e o que for gravado sem informar o trabalho cai nele.
+const primeiroDe = (dono) => `(SELECT id FROM jobs WHERE user_id = ${dono} ORDER BY ${ORDEM_DO_PRIMEIRO} LIMIT 1)`;
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS trg_primeiro_trabalho AFTER INSERT ON settings
+  WHEN NOT EXISTS (SELECT 1 FROM jobs WHERE user_id = NEW.user_id)
+  BEGIN
+    INSERT INTO jobs (user_id, name, schedule, tolerance_minutes, min_break_minutes)
+    VALUES (NEW.user_id, '${NOME_PRIMEIRO_TRABALHO}', NEW.schedule, NEW.tolerance_minutes, NEW.min_break_minutes);
+  END;
+  CREATE TRIGGER IF NOT EXISTS trg_punches_job AFTER INSERT ON punches WHEN NEW.job_id IS NULL
+  BEGIN
+    UPDATE punches SET job_id = ${primeiroDe('NEW.user_id')} WHERE rowid = NEW.rowid;
+  END;
+`);
+for (const tabela of ['day_overrides', 'schedule_versions', 'notifications_sent']) {
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS trg_${tabela}_job AFTER INSERT ON ${tabela} WHEN NEW.job_id = 0
+    BEGIN
+      UPDATE ${tabela} SET job_id = COALESCE(${primeiroDe('NEW.user_id')}, 0) WHERE rowid = NEW.rowid;
+    END;
+  `);
+}
+
 export default db;

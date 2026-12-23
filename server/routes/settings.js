@@ -2,25 +2,26 @@ import express from 'express';
 import { z } from 'zod';
 import db, { DEFAULT_MIN_BREAK, SCHEDULE_BASE } from '../db.js';
 import { requireAuth } from '../auth.js';
+import { comTrabalho } from '../jobs.js';
 import { activeWindow, getSettings } from '../summary.js';
 import { isDateKey } from '../time.js';
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, comTrabalho);
 
 /**
  * Configurações e, junto, o primeiro dia que conta no banco de horas
  * (`active_since`, null sem nenhum ponto): a tela de jornada usa para dizer
  * quantos dias já contados uma edição vai recalcular.
  */
-function resposta(userId) {
-  const settings = getSettings(userId);
+function resposta(userId, jobId) {
+  const settings = getSettings(userId, undefined, jobId);
   const { start } = activeWindow(userId, settings, new Date().toISOString());
   return { ...settings, active_since: start };
 }
 
 router.get('/', (req, res) => {
-  res.json(resposta(req.user.id));
+  res.json(resposta(req.user.id, req.job.id));
 });
 
 /** Fuso que o Intl aceita — um valor inválido quebraria todo cálculo de data. */
@@ -69,7 +70,7 @@ router.put('/', (req, res) => {
   const { tolerance_minutes, timezone, week_start, schedule } = parsed.data;
   const minBreak = parsed.data.min_break_minutes ?? DEFAULT_MIN_BREAK;
   // Campo ausente mantém o que já estava salvo.
-  const atual = getSettings(req.user.id);
+  const atual = getSettings(req.user.id, undefined, req.job.id);
   const manter = (v, antes) => (v === undefined ? (antes ? 1 : 0) : v);
 
   // A jornada "desde o início" mora em settings.schedule; qualquer outra data é
@@ -84,9 +85,8 @@ router.put('/', (req, res) => {
                              notify_break_done, schedule)
        VALUES (@uid, @tol, @tz, @ws, @minb, @predb, @nEnd, @nLead, @nBreak, @sch)
        ON CONFLICT(user_id) DO UPDATE SET
-         tolerance_minutes = @tol, timezone = @tz, week_start = @ws,
-         min_break_minutes = @minb, predict_min_break = @predb, notify_end_of_day = @nEnd,
-         notify_end_lead_minutes = @nLead, notify_break_done = @nBreak, schedule = @sch`
+         timezone = @tz, week_start = @ws, predict_min_break = @predb, notify_end_of_day = @nEnd,
+         notify_end_lead_minutes = @nLead, notify_break_done = @nBreak`
     ).run({
       uid: req.user.id,
       tol: tolerance_minutes,
@@ -99,15 +99,17 @@ router.put('/', (req, res) => {
       nBreak: manter(parsed.data.notify_break_done, atual.notify_break_done),
       sch: JSON.stringify(base),
     });
+    db.prepare('UPDATE jobs SET tolerance_minutes = ?, min_break_minutes = ?, schedule = ? WHERE id = ?')
+      .run(tolerance_minutes, minBreak, JSON.stringify(base), req.job.id);
     if (from !== SCHEDULE_BASE) {
       db.prepare(
-        `INSERT INTO schedule_versions (user_id, effective_from, schedule) VALUES (?, ?, ?)
-         ON CONFLICT(user_id, effective_from) DO UPDATE SET schedule = excluded.schedule`
-      ).run(req.user.id, from, JSON.stringify(schedule));
+        `INSERT INTO schedule_versions (user_id, job_id, effective_from, schedule) VALUES (?, ?, ?, ?)
+         ON CONFLICT(user_id, job_id, effective_from) DO UPDATE SET schedule = excluded.schedule`
+      ).run(req.user.id, req.job.id, from, JSON.stringify(schedule));
     }
   });
   gravar();
-  res.json(resposta(req.user.id));
+  res.json(resposta(req.user.id, req.job.id));
 });
 
 /** Desfaz uma mudança de jornada: os dias dela voltam a seguir a anterior. */
@@ -116,10 +118,10 @@ router.delete('/schedules/:from', (req, res) => {
   if (from === SCHEDULE_BASE) return res.status(400).json({ error: 'a jornada inicial não pode ser removida' });
   if (!isDateKey(from)) return res.status(400).json({ error: 'data inválida' });
   const info = db
-    .prepare('DELETE FROM schedule_versions WHERE user_id = ? AND effective_from = ?')
-    .run(req.user.id, from);
+    .prepare('DELETE FROM schedule_versions WHERE user_id = ? AND job_id = ? AND effective_from = ?')
+    .run(req.user.id, req.job.id, from);
   if (info.changes === 0) return res.status(404).json({ error: 'não encontrado' });
-  res.json(resposta(req.user.id));
+  res.json(resposta(req.user.id, req.job.id));
 });
 
 export default router;

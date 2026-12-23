@@ -8,7 +8,7 @@ import { localDateKey, truncMinute } from './time.js';
 import { getSettings, addDays } from './summary.js';
 
 const selectDay = db.prepare(
-  'SELECT id, ts, kind FROM punches WHERE user_id = ? AND ts >= ? AND ts < ? ORDER BY ts, id'
+  'SELECT id, ts, kind, job_id FROM punches WHERE user_id = ? AND ts >= ? AND ts < ? ORDER BY ts, id'
 );
 const setKind = db.prepare('UPDATE punches SET kind = ? WHERE id = ?');
 
@@ -22,10 +22,13 @@ export function normalizeDay(userId, dateKey, timezone) {
     .filter((p) => localDateKey(p.ts, timezone) === dateKey);
 
   db.transaction(() => {
-    rows.forEach((p, i) => {
+    const posicao = new Map();
+    for (const p of rows) {
+      const i = posicao.get(p.job_id) ?? 0;
+      posicao.set(p.job_id, i + 1);
       const kind = i % 2 === 0 ? 'clock_in' : 'clock_out';
       if (p.kind !== kind) setKind.run(kind, p.id);
-    });
+    }
   })();
   return rows.length;
 }

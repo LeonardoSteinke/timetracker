@@ -2,6 +2,7 @@ import express from 'express';
 import { z } from 'zod';
 import db from '../db.js';
 import { requireAuth } from '../auth.js';
+import { comTrabalho } from '../jobs.js';
 import { isDateKey, localDateKey, isoFromLocal, truncMinute, shortBreakAround } from '../time.js';
 import { getSettings, rangeSummaries, totalBalance, addDays } from '../summary.js';
 import { normalizeDay } from '../normalize.js';
@@ -29,11 +30,11 @@ function resolveTs(data, timezone) {
   return iso ? truncMinute(iso) : null;
 }
 
-/** Pontos do usuário num dia local (para simular o dia antes de gravar). */
-function punchesOfDay(userId, dateKey, timezone) {
+/** Pontos de um trabalho num dia local (para simular o dia antes de gravar). */
+function punchesOfDay(userId, jobId, dateKey, timezone) {
   return db
-    .prepare('SELECT id, ts FROM punches WHERE user_id = ? AND ts >= ? AND ts < ? ORDER BY ts, id')
-    .all(userId, addDays(dateKey, -1) + 'T00:00:00.000Z', addDays(dateKey, 2) + 'T00:00:00.000Z')
+    .prepare('SELECT id, ts FROM punches WHERE user_id = ? AND job_id = ? AND ts >= ? AND ts < ? ORDER BY ts, id')
+    .all(userId, jobId, addDays(dateKey, -1) + 'T00:00:00.000Z', addDays(dateKey, 2) + 'T00:00:00.000Z')
     .filter((p) => localDateKey(p.ts, timezone) === dateKey);
 }
 
@@ -47,7 +48,7 @@ function shortBreakBlock(res, userId, ts, settings, force, ignoreId = null) {
   const minimo = settings.min_break_minutes;
   if (force || !minimo) return false;
   const { timezone } = settings;
-  const dia = punchesOfDay(userId, localDateKey(ts, timezone), timezone).filter((p) => p.id !== ignoreId);
+  const dia = punchesOfDay(userId, settings.job_id, localDateKey(ts, timezone), timezone).filter((p) => p.id !== ignoreId);
   const min = shortBreakAround([...dia, { ts }], ts, minimo);
   if (min == null) return false;
   res.status(409).json({
@@ -60,8 +61,8 @@ function shortBreakBlock(res, userId, ts, settings, force, ignoreId = null) {
 }
 
 /** Estado atual + resumo do dia (para o Dashboard "Hoje"). */
-router.get('/today', (req, res) => {
-  const settings = getSettings(req.user.id);
+router.get('/today', comTrabalho, (req, res) => {
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const nowIso = new Date().toISOString();
   const todayKey = localDateKey(nowIso, settings.timezone);
   const [day] = rangeSummaries(req.user.id, todayKey, todayKey, settings, nowIso);
@@ -86,7 +87,7 @@ router.get('/today', (req, res) => {
  * `clientId` (opcional) vem da fila offline do app: reenviar o mesmo ponto
  * devolve o registro já gravado em vez de duplicá-lo.
  */
-router.post('/', (req, res) => {
+router.post('/', comTrabalho, (req, res) => {
   const schema = z.object({
     ts: tsSchema.optional(),
     note: z.string().max(200).optional(),
@@ -105,13 +106,13 @@ router.post('/', (req, res) => {
     if (existente) return res.json({ ...existente, duplicate: true });
   }
 
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const ts = resolveTs(parsed.data, settings.timezone) || truncMinute(new Date().toISOString());
   if (shortBreakBlock(res, req.user.id, ts, settings, parsed.data.force)) return;
 
   const info = db
-    .prepare("INSERT INTO punches (user_id, ts, kind, note, client_id) VALUES (?,?,'clock_in',?,?)")
-    .run(req.user.id, ts, parsed.data.note || null, clientId);
+    .prepare("INSERT INTO punches (user_id, job_id, ts, kind, note, client_id) VALUES (?,?,?,'clock_in',?,?)")
+    .run(req.user.id, req.job.id, ts, parsed.data.note || null, clientId);
 
   normalizeDay(req.user.id, localDateKey(ts, settings.timezone), settings.timezone);
   const { kind } = db.prepare('SELECT kind FROM punches WHERE id = ?').get(info.lastInsertRowid);
@@ -132,7 +133,7 @@ router.patch('/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM punches WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
   if (!row) return res.status(404).json({ error: 'não encontrado' });
 
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, row.job_id);
   const ts = resolveTs(parsed.data, settings.timezone) ?? row.ts;
   if (ts !== row.ts && shortBreakBlock(res, req.user.id, ts, settings, parsed.data.force, row.id)) return;
 

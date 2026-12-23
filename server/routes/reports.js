@@ -1,10 +1,11 @@
 import express from 'express';
 import { requireAuth } from '../auth.js';
+import { comTrabalho } from '../jobs.js';
 import { isDateKey, localDateKey, localTimeKey, fmtMinutes } from '../time.js';
 import { getSettings, rangeSummaries, totalBalance, addDays } from '../summary.js';
 
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireAuth, comTrabalho);
 
 // a tela pede um mês por vez; um ano cobre qualquer exportação razoável
 const MAX_RANGE_DAYS = 366;
@@ -23,7 +24,7 @@ function weekStartOf(dateKey, weekStart) {
 
 /** Semana de 7 dias. ?start=YYYY-MM-DD (opcional) ou semana atual. */
 router.get('/week', (req, res) => {
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const nowIso = new Date().toISOString();
   const todayKey = localDateKey(nowIso, settings.timezone);
   if (req.query.start && !isDateKey(String(req.query.start))) {
@@ -43,7 +44,7 @@ router.get('/week', (req, res) => {
 
 /** Histórico por intervalo. ?from=&to= (YYYY-MM-DD). */
 router.get('/range', (req, res) => {
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const nowIso = new Date().toISOString();
   const todayKey = localDateKey(nowIso, settings.timezone);
   const to = String(req.query.to || todayKey);
@@ -63,7 +64,7 @@ router.get('/range', (req, res) => {
  * fuso, só devolve date+time na edição.
  */
 router.get('/day', (req, res) => {
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const nowIso = new Date().toISOString();
   const date = String(req.query.date || localDateKey(nowIso, settings.timezone));
   if (!isDateKey(date)) return res.status(400).json({ error: 'data inválida' });
@@ -75,7 +76,7 @@ router.get('/day', (req, res) => {
 
 /** Exportação CSV do período — abre direto no navegador (cookie de sessão). */
 router.get('/export.csv', (req, res) => {
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   const nowIso = new Date().toISOString();
   const to = String(req.query.to || localDateKey(nowIso, settings.timezone));
   const from = String(req.query.from || (isDateKey(to) ? addDays(to, -29) : ''));
@@ -127,7 +128,7 @@ router.get('/export.csv', (req, res) => {
 
 /** Saldo total acumulado do banco de horas. */
 router.get('/total', (req, res) => {
-  const settings = getSettings(req.user.id);
+  const settings = getSettings(req.user.id, undefined, req.job.id);
   res.json(totalBalance(req.user.id, settings, new Date().toISOString()));
 });
 

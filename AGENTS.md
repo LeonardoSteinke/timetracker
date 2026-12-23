@@ -26,6 +26,7 @@ O shell reserva espaço para a navegação inferior fixa. A barra considera `env
 
 - Entrada e montagem das rotas: `server/index.js`.
 - Banco, schema e migrações incrementais: `server/db.js`.
+- Vários trabalhos: jornada, tolerância, intervalo, pontos, exceções e banco de horas são por trabalho (`jobs`, `server/jobs.js`); a API recebe `?job=ID` e sem ele usa o primeiro ativo. Toda consulta nova a `punches`, `day_overrides` ou `schedule_versions` filtra por `job_id`.
 - Autenticação/cookies/JWT: `server/auth.js`.
 - Regras de tempo e fuso: `server/time.js`; instantes são UTC no banco e datas e horas locais são resolvidas no servidor.
 - Cálculo diário/semanal: `server/summary.js`.
