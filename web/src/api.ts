@@ -1,4 +1,5 @@
 // Cliente HTTP fino. Cookies (sessão) vão junto via credentials: 'include'.
+import { comTrabalho, guardarJob, jobSelecionado } from './jobs';
 
 export class ApiError extends Error {
   status: number;
@@ -11,7 +12,8 @@ export class ApiError extends Error {
   }
 }
 
-async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function req<T>(method: string, pedido: string, body?: unknown, semTrabalho = false): Promise<T> {
+  const url = semTrabalho ? pedido : comTrabalho(pedido, jobSelecionado());
   const res = await fetch(url, {
     method,
     credentials: 'include',
@@ -21,6 +23,12 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await res.json() : null;
   if (!res.ok) {
+    // escolha que sobrou de outra conta ou de um trabalho excluído: na leitura
+    // dá para voltar ao primeiro; na escrita, não se grava no lugar errado
+    if (method === 'GET' && url !== pedido && data?.error === 'trabalho não encontrado') {
+      guardarJob(null);
+      return req<T>(method, pedido, body);
+    }
     throw new ApiError(data?.error || `erro ${res.status}`, res.status, data?.code);
   }
   return data as T;
@@ -29,6 +37,8 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 export const api = {
   get: <T>(u: string) => req<T>('GET', u),
   post: <T>(u: string, b?: unknown) => req<T>('POST', u, b),
+  /** Envia o endereço como está (ponto da fila, que já sabe o seu trabalho). */
+  postSemTrabalho: <T>(u: string, b?: unknown) => req<T>('POST', u, b, true),
   put: <T>(u: string, b?: unknown) => req<T>('PUT', u, b),
   patch: <T>(u: string, b?: unknown) => req<T>('PATCH', u, b),
   del: <T>(u: string) => req<T>('DELETE', u),

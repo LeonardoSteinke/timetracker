@@ -132,6 +132,13 @@ test('cada trabalho tem seus pontos, jornada, exceções e banco de horas', asyn
 
   const ver = async (job) => (await api('GET', `/reports/day?date=${dia}${job}`)).data.day;
   assert.equal((await ver('')).workedMinutes, 540);
+  assert.deepEqual((await api('GET', '/jobs')).data.map((j) => j.open), [false, false]);
+  const hoje = (job) => api('POST', `/punches${job}`, { force: true });
+  await hoje(q);
+  assert.deepEqual((await api('GET', '/jobs')).data.map((j) => j.open), [false, true], 'ponto aberto no segundo');
+  const vazio = (await api('POST', '/jobs', { name: 'Vazio' })).data;
+  assert.deepEqual((await api('GET', '/jobs')).data.map((j) => j.used), [true, true, false]);
+  assert.equal((await api('DELETE', `/jobs/${vazio.id}`)).status, 200);
   const d2 = await ver(`&job=${segundo.id}`);
   assert.equal(d2.workedMinutes, 120);
   assert.equal(d2.balance, 0);

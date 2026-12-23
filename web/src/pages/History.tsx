@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import EmTodos, { useNosTrabalhos } from '../components/EmTodos';
+import { comTrabalho, jobSelecionado } from '../jobs';
 import { Link } from 'react-router-dom';
 import { api, DaySummary, OverrideKind, RangeReport, Settings, TodayResponse } from '../api';
 import { hojePendente, rotuloExcecao, tom } from '../views';
@@ -44,6 +46,8 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
   const [to, setTo] = useState(defaultFrom);
   const [hours, setHours] = useState('4');
   const [note, setNote] = useState('');
+  const [todos, setTodos] = useState(false);
+  const nosTrabalhos = useNosTrabalhos();
   const [onlyWorkdays, setOnlyWorkdays] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -144,6 +148,8 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
         />
       </label>
 
+      <EmTodos marcado={todos} onChange={setTodos} disabled={busy} />
+
       {msg && <div className="ok-msg">{msg}</div>}
       {error && <div className="error">{error}</div>}
 
@@ -153,14 +159,16 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
         onClick={() =>
           run(
             () =>
-              api.put<{ days: number }>('/api/overrides/range', {
-                from,
-                to,
-                kind,
-                expected: kind === 'custom' ? Number(hours) * 60 : null,
-                note: note.trim() || null,
-                onlyWorkdays,
-              }),
+              nosTrabalhos('/api/overrides/range', todos, (url) =>
+                api.put<{ days: number }>(url, {
+                  from,
+                  to,
+                  kind,
+                  expected: kind === 'custom' ? Number(hours) * 60 : null,
+                  note: note.trim() || null,
+                  onlyWorkdays,
+                })
+              ),
             'marcados'
           )
         }
@@ -173,7 +181,7 @@ function PeriodOverride({ defaultFrom, onDone }: { defaultFrom: string; onDone: 
         disabled={busy || invalido}
         onClick={() =>
           confirm('Remover todas as exceções desse período?') &&
-          run(() => api.del<{ days: number }>(`/api/overrides/range?from=${from}&to=${to}`), 'liberados')
+          run(() => nosTrabalhos(`/api/overrides/range?from=${from}&to=${to}`, todos, (url) => api.del<{ days: number }>(url)), 'liberados')
         }
       >
         Remover exceções do período
@@ -316,7 +324,7 @@ function CalendarView({ total, onBalanceChanged }: { total: number | null; onBal
       </p>
 
       <PeriodOverride defaultFrom={today} onDone={() => { load(); onBalanceChanged(); }} />
-      <a className="text-action" href={`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`}>
+      <a className="text-action" href={comTrabalho(`/api/reports/export.csv?from=${monthFrom}&to=${monthTo}`, jobSelecionado())}>
         Exportar {month.format('MMMM')} em CSV
       </a>
 

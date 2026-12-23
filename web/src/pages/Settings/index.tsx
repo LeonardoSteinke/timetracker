@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useJobs } from '../../jobsContext';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth';
 import { AdminUser, api, InvitesResponse, Settings as TSettings } from '../../api';
@@ -44,6 +45,10 @@ export default function Settings() {
   const { user, logout } = useAuth();
   const { standalone } = useInstall();
   const r = useResumo(!!user?.is_admin);
+  const { jobs, job } = useJobs();
+  const ativos = jobs.filter((j) => !j.archived).length;
+  // com mais de um, a jornada mostrada é a do trabalho escolhido
+  const trabalhos = jobs.length > 1 ? `${ativos} ${ativos === 1 ? 'ativo' : 'ativos'}, vendo ${jobs.find((j) => j.id === job)?.name ?? ''}` : 'um';
 
   return (
     <div className="page settings-page">
@@ -60,6 +65,7 @@ export default function Settings() {
 
       <h2>Seu trabalho</h2>
       <nav className="set-group">
+        <Item to="/config/trabalhos" title="Trabalhos" value={trabalhos} />
         <Item to="/config/jornada" title="Jornada" value={r.jornada} />
         <Item to="/config/preferencias" title="Fuso e início da semana" value={r.fuso} />
       </nav>

@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAuth } from '../auth.js';
-import { comTrabalho } from '../jobs.js';
+import { comTrabalho, listarTrabalhos } from '../jobs.js';
 import { isDateKey, localDateKey, localTimeKey, fmtMinutes } from '../time.js';
 import { getSettings, rangeSummaries, totalBalance, addDays } from '../summary.js';
 
@@ -122,7 +122,11 @@ router.get('/export.csv', (req, res) => {
     .join(';'));
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="timetracker_${from}_${to}.csv"`);
+  // com mais de um trabalho, o nome no arquivo diz de qual é
+  const sufixo = listarTrabalhos(req.user.id).length > 1
+    ? `_${req.job.name.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`
+    : '';
+  res.setHeader('Content-Disposition', `attachment; filename="timetracker${sufixo}_${from}_${to}.csv"`);
   res.send('﻿' + lines.join('\r\n')); // BOM: Excel pt-BR abre acentos corretamente
 });
 

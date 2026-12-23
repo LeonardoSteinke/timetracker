@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useJobs } from '../jobsContext';
 import { useNavigate } from 'react-router-dom';
 import { api, Settings } from '../api';
 import { useAuth } from '../auth';
@@ -31,14 +32,24 @@ const APRESENTACAO = [
   },
 ];
 const [DIAS, HORAS, INTERVALO, RESUMO, FIM] = [3, 4, 5, 6, 7];
+// no trabalho novo o nome ocupa o lugar da apresentação
+const NOME = 2;
 const SEMANAIS = [44, 40, 36, 30];
 const INTERVALOS = [0, 15, 30, 60];
 
-/** Apresentação e assistente de jornada. `revendo` mostra só a apresentação. */
-export default function Welcome({ revendo = false }: { revendo?: boolean }) {
+/**
+ * Apresentação e assistente de jornada. `revendo` mostra só a apresentação;
+ * `novoTrabalho` pede o nome e cria outro trabalho com a jornada escolhida.
+ */
+export default function Welcome({ revendo = false, novoTrabalho = false }: { revendo?: boolean; novoTrabalho?: boolean }) {
   const { user, atualizar } = useAuth();
   const navigate = useNavigate();
-  const [passo, setPasso] = useState(0);
+  const [passo, setPasso] = useState(novoTrabalho ? NOME : 0);
+  const { escolher } = useJobs();
+  const [nome, setNome] = useState('');
+  // se a jornada falhar depois de criar, tentar de novo não cria outro
+  const criado = useRef<number>();
+  const inicio = novoTrabalho ? NOME : 0;
   const [dias, setDias] = useState([1, 2, 3, 4, 5]);
   const [semanal, setSemanal] = useState(44 * 60);
   const [intervalo, setIntervalo] = useState(30);
@@ -67,6 +78,7 @@ export default function Welcome({ revendo = false }: { revendo?: boolean }) {
   }
 
   const pular = () => {
+    if (novoTrabalho) return navigate('/config/trabalhos');
     if (revendo) return navigate('/config');
     // depois de salvar a jornada o servidor já sabe que terminou
     if (passo === FIM) return sair('/');
@@ -78,14 +90,22 @@ export default function Welcome({ revendo = false }: { revendo?: boolean }) {
 
   const salvar = () =>
     tentar(async () => {
-      const atual = await api.get<Settings>('/api/settings');
-      const salvo = await api.put<Settings>('/api/settings', {
+      if (novoTrabalho) criado.current ??= (await api.post<{ id: number }>('/api/jobs', { name: nome.trim() })).id;
+      const url = novoTrabalho ? `/api/settings?job=${criado.current}` : '/api/settings';
+      const atual = await api.get<Settings>(url);
+      const salvo = await api.put<Settings>(url, {
         ...atual,
-        timezone: fusoDoAparelho(),
+        // o fuso é da conta: um trabalho novo não mexe nele
+        timezone: novoTrabalho ? atual.timezone : fusoDoAparelho(),
         min_break_minutes: intervalo,
         schedule: jornada,
         schedule_from: atual.schedules[0].effective_from,
       });
+      if (novoTrabalho) {
+        // escolher e sair juntos: a troca de trabalho remonta as telas
+        escolher(criado.current!);
+        return navigate('/');
+      }
       cacheSettings(salvo);
       await api.post('/api/auth/onboarded');
       setPasso(FIM);
@@ -103,22 +123,33 @@ export default function Welcome({ revendo = false }: { revendo?: boolean }) {
   }
 
   const rotulo =
-    passo === RESUMO ? 'Salvar jornada' : passo === FIM ? 'Começar a usar' : revendo && passo === 2 ? 'Fechar' : 'Continuar';
-  const bloqueado = salvando || (passo === DIAS && !dias.length) || (passo === HORAS && !semanal);
+    passo === RESUMO ? (novoTrabalho ? 'Criar trabalho' : 'Salvar jornada') : passo === FIM ? 'Começar a usar' : revendo && passo === 2 ? 'Fechar' : 'Continuar';
+  const bloqueado = salvando || (novoTrabalho && passo === NOME && !nome.trim()) || (passo === DIAS && !dias.length) || (passo === HORAS && !semanal);
 
   return (
     <div className="welcome">
       <div className="welcome-inner">
         <div className="welcome-top">
-          <span>{passo < APRESENTACAO.length ? `${passo + 1} de 3` : passo < FIM ? 'Sua jornada' : ''}</span>
+          <span>{novoTrabalho ? 'Novo trabalho' : passo < APRESENTACAO.length ? `${passo + 1} de 3` : passo < FIM ? 'Sua jornada' : ''}</span>
           {passo < FIM && !(revendo && passo === 2) && (
             <button type="button" className="link-btn" disabled={salvando} onClick={pular}>
-              {revendo ? 'Fechar' : 'Pular'}
+              {revendo ? 'Fechar' : novoTrabalho ? 'Cancelar' : 'Pular'}
             </button>
           )}
         </div>
 
-        {passo < APRESENTACAO.length && (
+        {novoTrabalho && passo === NOME && (
+          <>
+            <h1>Qual é o outro trabalho?</h1>
+            <p>Um nome curto para você reconhecer no seletor.</p>
+            <label className="form">
+              Nome
+              <input value={nome} maxLength={40} autoFocus onChange={(e) => setNome(e.target.value)} />
+            </label>
+          </>
+        )}
+
+        {!novoTrabalho && passo < APRESENTACAO.length && (
           <>
             <h1>{APRESENTACAO[passo].titulo}</h1>
             {APRESENTACAO[passo].texto.map((t) => <p key={t}>{t}</p>)}
@@ -214,7 +245,7 @@ export default function Welcome({ revendo = false }: { revendo?: boolean }) {
         {erro && <div className="error">{erro}</div>}
 
         <div className="welcome-nav">
-          {passo > 0 && passo < FIM && (
+          {passo > inicio && passo < FIM && (
             <button type="button" className="btn-secondary" disabled={salvando} onClick={() => setPasso(passo - 1)}>Voltar</button>
           )}
           <button type="button" className="btn-primary" disabled={bloqueado} onClick={avancar}>{rotulo}</button>

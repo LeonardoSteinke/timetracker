@@ -236,6 +236,83 @@ async function percorrer(navegador, perfil) {
       await foto(nome, titulo);
     }
 
+    // ── segundo trabalho ──
+    await ir('/config/trabalhos');
+    await foto('trabalhos-um', 'Trabalhos, com um só');
+    await p.getByRole('link', { name: 'Adicionar trabalho' }).click();
+    await p.getByLabel('Nome', { exact: true }).fill('Clínica');
+    await foto('novo-trabalho-nome', 'Novo trabalho: nome');
+    await clicar('Continuar');
+    await clicar('Continuar');
+    await clicar('30h');
+    await clicar('Continuar');
+    await clicar('Continuar');
+    await foto('novo-trabalho-resumo', 'Novo trabalho: jornada');
+    await clicar('Criar trabalho');
+    const seletor = p.getByRole('navigation', { name: 'Trabalho' });
+    await seletor.waitFor();
+    const chip = (nome) => seletor.getByRole('button', { name: nome });
+    const [j1, j2] = await api('GET', '/jobs');
+    const pontosDeHoje = async (j) => (await api('GET', `/reports/day?date=${HOJE}&job=${j.id}`)).day.punches.length;
+
+    // os dois abertos ao mesmo tempo, sem um mexer no outro
+    await api('POST', `/punches?job=${j2.id}`, { date: '2026-12-15', time: '14:00' });
+    await api('POST', `/punches?job=${j2.id}`, { date: '2026-12-15', time: '20:00' });
+    await api('POST', `/punches?job=${j2.id}`, { date: HOJE, time: '14:00' });
+    assert.deepEqual([await pontosDeHoje(j1), await pontosDeHoje(j2)], [3, 1]);
+    await ir('/');
+    await seletor.locator('.job-open').nth(1).waitFor();
+    assert.equal(await chip('Clínica').getAttribute('aria-pressed'), 'true');
+    await foto('hoje-segundo-trabalho', 'Hoje no segundo trabalho, com os dois abertos');
+    await chip('Trabalho 1').click();
+    await p.getByText('09:00', { exact: true }).first().waitFor();
+    await foto('hoje-primeiro-trabalho', 'Hoje no primeiro trabalho');
+    await ir('/semana');
+    await chip('Clínica').click();
+    await p.getByText('14:00 – 20:00').waitFor();
+    await foto('semana-segundo-trabalho', 'Semana do segundo trabalho');
+
+    // período marcado nos dois de uma vez
+    await ir('/historico');
+    await clicar('Marcar férias ou folga em um período');
+    await p.getByLabel('De', { exact: true }).fill('2026-12-28');
+    await p.getByLabel('Até', { exact: true }).fill('2026-12-31');
+    await p.getByLabel('Valer para todos os trabalhos').check();
+    await foto('periodo-todos-os-trabalhos', 'Período valendo para todos os trabalhos');
+    await clicar('Aplicar ao período');
+    await p.locator('.ok-msg').waitFor();
+    for (const j of [j1, j2]) {
+      const { overrides } = await api('GET', `/overrides?from=2026-12-28&to=2026-12-31&job=${j.id}`);
+      assert.equal(overrides.length, 4, `férias não marcadas em ${j.name}`);
+    }
+
+    // sem internet: troca de trabalho e o ponto vai para o certo
+    await ir('/');
+    await chip('Clínica').waitFor();
+    await p.waitForLoadState('networkidle');
+    await contexto.setOffline(true);
+    await chip('Trabalho 1').click();
+    await clicar('Registrar saída');
+    await clicar('Confirmar');
+    await p.getByText('16:20', { exact: true }).first().waitFor();
+    await contexto.setOffline(false);
+    for (let i = 0; (await pontosDeHoje(j1)) !== 4; i++) {
+      assert.ok(i < 50, 'o ponto offline não chegou ao primeiro trabalho');
+      await p.waitForTimeout(200);
+    }
+    assert.equal(await pontosDeHoje(j2), 1, 'o ponto offline caiu no trabalho errado');
+
+    await ir('/config/trabalhos');
+    await foto('trabalhos-dois', 'Trabalhos, com dois');
+    p.once('dialog', (d) => d.accept());
+    await p.locator('.card', { hasText: 'Clínica' }).getByRole('button', { name: 'Encerrar' }).click();
+    await p.getByText('encerrado', { exact: true }).waitFor();
+    await foto('trabalhos-encerrado', 'Um trabalho encerrado');
+    await p.locator('.card', { hasText: 'Clínica' }).getByRole('button', { name: 'Ver histórico' }).click();
+    await chip('Clínica (encerrado)').waitFor();
+    await foto('historico-encerrado', 'Histórico de um trabalho encerrado');
+    await chip('Trabalho 1').click();
+
     // ── a outra visualização e o outro tema ──
     await p.evaluate(() => localStorage.setItem('timetracker.view', 'painel'));
     await ir('/');

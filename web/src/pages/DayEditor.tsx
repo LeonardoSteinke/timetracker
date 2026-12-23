@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import EmTodos, { useNosTrabalhos } from '../components/EmTodos';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
 import { dayjs, fmtMin, fmtSigned, horaNoFuso, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
@@ -18,6 +19,8 @@ const OVERRIDE_KINDS: OverrideKind[] = ['holiday', 'vacation', 'sick', 'dayoff',
 /** Edição dos pontos de um dia qualquer — inclusive dias passados. */
 export default function DayEditor() {
   const { date = '' } = useParams();
+  const [todos, setTodos] = useState(false);
+  const nosTrabalhos = useNosTrabalhos();
   const navigate = useNavigate();
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState('');
@@ -186,14 +189,15 @@ export default function DayEditor() {
         </button>
         {editing === 'type' && (
           <>
+            <EmTodos marcado={todos} onChange={setTodos} disabled={busy} />
             <OverrideForm
               date={day.date}
               current={ov}
               busy={busy}
-              onSave={(body) => run(async () => { await api.put(`/api/overrides/${day.date}`, body); setEditing(null); })}
+              onSave={(body) => run(async () => { await nosTrabalhos(`/api/overrides/${day.date}`, todos, (url) => api.put<{ days?: number }>(url, body)); setEditing(null); })}
             />
             {ov && (
-              <button type="button" className="link-btn danger" disabled={busy} onClick={() => run(async () => { await api.del(`/api/overrides/${day.date}`); setEditing(null); })}>
+              <button type="button" className="link-btn danger" disabled={busy} onClick={() => run(async () => { await nosTrabalhos(`/api/overrides/${day.date}`, todos, (url) => api.del<{ days?: number }>(url)); setEditing(null); })}>
                 Voltar a ser um dia normal
               </button>
             )}

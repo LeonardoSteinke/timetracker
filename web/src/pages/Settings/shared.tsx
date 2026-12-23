@@ -69,9 +69,14 @@ export function SaveBar({
  * (beforeunload) e qualquer link interno, como o menu inferior. O BrowserRouter
  * não tem bloqueio de navegação, então os cliques em <a> são interceptados.
  */
+// o seletor de trabalho também precisa saber, e ele não é um link
+let pendentes = 0;
+export const temAlteracaoPendente = () => pendentes > 0;
+
 export function useLeaveGuard(dirty: boolean, mensagem: string) {
   useEffect(() => {
     if (!dirty) return;
+    pendentes++;
     const antesDeSair = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
@@ -87,6 +92,7 @@ export function useLeaveGuard(dirty: boolean, mensagem: string) {
     window.addEventListener('beforeunload', antesDeSair);
     document.addEventListener('click', clique, true);
     return () => {
+      pendentes--;
       window.removeEventListener('beforeunload', antesDeSair);
       document.removeEventListener('click', clique, true);
     };
