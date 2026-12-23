@@ -837,6 +837,7 @@ html[data-theme='petroleo'] {
   --border:#d5dedd; --indigo:#12766f; --indigo-600:#0d5e58; --green:#1d7a4f; --red:#b3362c;
   --green-bg:#d8eee2; --red-bg:#f5dcd9; --amber:#a96f10; --accent:#12766f; --accent-ink:#fff;
   --shadow:0 1px 2px rgba(19,42,48,.07); --on-strong:#fff;
+  --backdrop:rgba(5,14,16,.62);
 
   --ui-font:'Ubuntu Sans Variable', 'Ubuntu Sans', system-ui, sans-serif;
   --ui-heading-font:var(--ui-font); --ui-heading-style:normal;

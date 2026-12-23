@@ -2,8 +2,8 @@
 // misturaram. As miniaturas da tela Temas mostram as duas de propósito.
 export const SO_DO_TEMA = {
   nocturno: {
-    light: ['#6655cc', '#5b4fbd', '#7564dc', '#eceeff', '#fafaff', '#e0e3fa', '#20213f', '#6b6e91', '#c7c9ea', '#e4e2fa', '#f0f0fb', '#ecebfa', '#d94c82', '#168c77'],
-    dark: ['#a99bff', '#7768dc', '#070816', '#111329', '#191c39', '#f2f0ff', '#999ab8', '#30335b', '#292650', '#171a34', '#202342', '#ff7eaa', '#5fe1ba', '#68d9c0'],
+    light: ['#6655cc', '#5b4fbd', '#7564dc', '#eceeff', '#fafaff', '#e0e3fa', '#20213f', '#6b6e91', '#c7c9ea', '#e4e2fa', '#f0f0fb', '#ecebfa', '#d94c82', '#168c77', '#0f172a'],
+    dark: ['#a99bff', '#7768dc', '#070816', '#111329', '#191c39', '#f2f0ff', '#999ab8', '#30335b', '#292650', '#171a34', '#202342', '#ff7eaa', '#5fe1ba', '#68d9c0', '#0f172a'],
   },
   petroleo: {
     light: ['#12766f', '#0d5e58', '#f2f5f4', '#e8eeed', '#132a30', '#546a70', '#d5dedd', '#b3362c', '#1d7a4f'],

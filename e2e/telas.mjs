@@ -57,6 +57,10 @@ async function subirServidor() {
       stdio: ['ignore', 'ignore', 'inherit'],
     }
   );
+  // execução interrompida não pode deixar o servidor para trás
+  const encerrar = () => proc.kill('SIGKILL');
+  process.once('exit', encerrar);
+  for (const sinal of ['SIGINT', 'SIGTERM']) process.once(sinal, () => process.exit(1));
   const url = `http://127.0.0.1:${porta}`;
   for (let i = 0; ; i++) {
     try {
@@ -67,7 +71,8 @@ async function subirServidor() {
     }
   }
   const parar = async () => {
-    proc.kill('SIGKILL');
+    process.off('exit', encerrar);
+    encerrar();
     await fs.rm(dir, { recursive: true, force: true });
   };
   return { url, banco: path.join(dir, 'timetracker.db'), parar };
@@ -208,6 +213,9 @@ async function percorrer(navegador, perfil) {
     await foto('dia', 'Edição de um dia');
     await p.getByText('Entrada', { exact: true }).first().click();
     await foto('dia-editar-registro', 'Editar ou excluir um registro');
+    await clicar('Cancelar');
+    await p.getByRole('button', { name: /Adicionar registro/ }).first().click();
+    await foto('dia-novo-registro', 'Novo registro');
 
     // ── ajustes ──
     const ajustes = [
