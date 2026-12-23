@@ -216,6 +216,7 @@ async function percorrer(navegador, perfil) {
     await clicar('Cancelar');
     await p.getByRole('button', { name: /Adicionar registro/ }).first().click();
     await foto('dia-novo-registro', 'Novo registro');
+    assert.equal(await p.getByLabel('Horário', { exact: true }).inputValue(), '16:20', 'o novo registro não veio com a hora atual');
 
     // ── ajustes ──
     const ajustes = [

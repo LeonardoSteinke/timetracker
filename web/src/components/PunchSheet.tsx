@@ -4,18 +4,20 @@ import { somarMinutos } from '../views';
 
 /** Folha de baixo para corrigir, excluir ou incluir um registro. */
 export default function PunchSheet({
-  title, initial, busy, error, onSave, onDelete, onClose,
+  title, initial, sugestao = '', busy, error, onSave, onDelete, onClose,
 }: {
   title: string;
   /** '' = registro novo */
   initial: string;
+  /** Horário já preenchido num registro novo (o iOS mostra o campo vazio em branco). */
+  sugestao?: string;
   busy: boolean;
   error: string;
   onSave: (time: string) => void;
   onDelete?: () => void;
   onClose: () => void;
 }) {
-  const [time, setTime] = useState(initial);
+  const [time, setTime] = useState(initial || sugestao);
   // excluir pede um segundo toque no mesmo botão, sem janela do navegador
   const [confirmando, setConfirmando] = useState(false);
 
