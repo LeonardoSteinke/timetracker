@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
-import { dayjs, fmtMin, fmtSigned, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
+import { dayjs, fmtMin, fmtSigned, horaNoFuso, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
 import { ScreenHeader } from '../header';
 import PunchSheet from '../components/PunchSheet';
 import { hojePendente, rotuloExcecao, tom } from '../views';
@@ -168,6 +168,7 @@ export default function DayEditor() {
         <PunchSheet
           title="Novo registro"
           initial=""
+          sugestao={horaNoFuso(new Date().toISOString(), data.timezone)}
           busy={busy}
           error={error}
           onClose={fechar}
