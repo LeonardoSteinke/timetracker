@@ -128,6 +128,17 @@ async function percorrer(navegador, perfil) {
     imagens.push({ arquivo, titulo });
   }
 
+  // o botão de registrar não pode ficar atrás do menu (só na altura de um celular comum)
+  async function botaoAVista(onde) {
+    if (perfil.altura < 800) return;
+    await p.waitForLoadState('networkidle');
+    await p.locator('.spinner').waitFor({ state: 'detached' });
+    const acao = await p.getByRole('button', { name: /^Registrar/ }).boundingBox();
+    const menu = await p.locator('.bottom-nav').boundingBox();
+    const sobra = Math.round(acao.y + acao.height - menu.y);
+    if (sobra > 0) erros.push(`${onde}: o botão de registrar passa ${sobra}px por baixo do menu`);
+  }
+
   const botao = (nome) => p.getByRole('button', { name: nome, exact: true });
   const clicar = (nome) => botao(nome).click();
   const ir = (rota) => p.goto(servidor.url + rota);
@@ -175,6 +186,7 @@ async function percorrer(navegador, perfil) {
     assert.equal(salvo.schedule['1'].expected, 480, 'o assistente não gravou a jornada de 40h');
 
     // ── conta vazia ──
+    await botaoAVista('Hoje sem registros');
     await foto('hoje-primeiro-acesso', 'Hoje, sem nenhum registro');
     await clicar('Registrar entrada');
     await foto('hoje-confirmar-ponto', 'Confirmação do ponto');
@@ -263,6 +275,7 @@ async function percorrer(navegador, perfil) {
     await ir('/');
     await seletor.locator('.job-open').nth(1).waitFor();
     assert.equal(await chip('Clínica').getAttribute('aria-pressed'), 'true');
+    await botaoAVista('Hoje com o seletor');
     await foto('hoje-segundo-trabalho', 'Hoje no segundo trabalho, com os dois abertos');
     await chip('Trabalho 1').click();
     await p.getByText('09:00', { exact: true }).first().waitFor();

@@ -894,8 +894,12 @@ html[data-theme='petroleo'] .state-working .status-pill i { background:#f2c46d; 
   .app-header { position:static; justify-content:flex-end; min-height:0; padding:12px 34px 0; border:0; background:none; }
   .app-header-title { display:none; }
 }
+/* A tela Hoje ocupa o que sobra abaixo de cabeçalho, avisos e seletor, sem
+   conta fixa de alturas: assim o botão fica sempre acima do menu. */
+.app-main:has(> .timeline-page) { display:flex; flex-direction:column; min-height:100dvh; }
+.app-main:has(> .timeline-page) > * { flex-shrink:0; }
+.app-main > .timeline-page { flex:1 0 auto; }
 .timeline-page {
-  min-height:calc(100dvh - var(--nav-h) - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   font-variant-numeric:tabular-nums;
 }
 .tl-date { color:var(--muted); font-size:var(--fs-md); }
