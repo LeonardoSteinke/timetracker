@@ -213,6 +213,10 @@ async function percorrer(navegador, perfil) {
     // ── telas principais ──
     await ir('/');
     await foto('hoje-trabalhando', 'Hoje, trabalhando (linha do tempo)');
+    await p.getByRole('button', { name: 'Editar Entrada das 09:00' }).click();
+    await foto('hoje-editar-registro', 'Editar um registro sem sair de Hoje');
+    assert.equal(new URL(p.url()).pathname, '/', 'editar em Hoje saiu da tela');
+    await clicar('Cancelar');
     await ir('/semana');
     await foto('semana', 'Semana');
     await ir('/historico');
@@ -229,6 +233,25 @@ async function percorrer(navegador, perfil) {
     await p.getByRole('button', { name: /Adicionar registro/ }).first().click();
     await foto('dia-novo-registro', 'Novo registro');
     assert.equal(await p.getByLabel('Horário', { exact: true }).inputValue(), '16:20', 'o novo registro não veio com a hora atual');
+    await clicar('Intervalo');
+    await p.getByLabel('Saída', { exact: true }).fill('15:00');
+    await p.getByLabel('Volta', { exact: true }).fill('15:45');
+    await foto('dia-novo-intervalo', 'Adicionar um intervalo (saída e volta)');
+    const horasDoDia = async () => (await api('GET', '/reports/day?date=2026-12-15')).day.punches.map((x) => x.time);
+    const antes = await horasDoDia();
+    await clicar('Adicionar intervalo');
+    await p.getByRole('dialog').waitFor({ state: 'detached' });
+    assert.deepEqual(await horasDoDia(), [...antes, '15:00', '15:45'].sort());
+
+    // excluir de um toque, com a volta
+    await p.getByRole('button', { name: 'Editar Saída das 15:00' }).click();
+    await clicar('Excluir registro');
+    await p.locator('.undo-toast').waitFor();
+    await foto('dia-excluido', 'Registro excluído, com a opção de desfazer');
+    assert.equal((await horasDoDia()).includes('15:00'), false, 'não excluiu');
+    await clicar('Desfazer');
+    await p.getByRole('button', { name: 'Editar Saída das 15:00' }).waitFor();
+    assert.deepEqual(await horasDoDia(), [...antes, '15:00', '15:45'].sort());
 
     // ── ajustes ──
     const ajustes = [
@@ -308,6 +331,15 @@ async function percorrer(navegador, perfil) {
     await clicar('Registrar saída');
     await clicar('Confirmar');
     await p.getByText('16:20', { exact: true }).first().waitFor();
+    // o ponto ainda na fila também se corrige e se exclui, com volta
+    await p.getByRole('button', { name: 'Editar Saída das 16:20' }).click();
+    await clicar('−5 min');
+    await clicar('Salvar horário');
+    await p.getByRole('button', { name: 'Editar Saída das 16:15' }).click();
+    await clicar('Excluir registro');
+    await p.getByRole('button', { name: 'Editar Saída das 16:15' }).waitFor({ state: 'detached' });
+    await clicar('Desfazer');
+    await p.getByRole('button', { name: 'Editar Saída das 16:15' }).waitFor();
     await contexto.setOffline(false);
     for (let i = 0; (await pontosDeHoje(j1)) !== 4; i++) {
       assert.ok(i < 50, 'o ponto offline não chegou ao primeiro trabalho');

@@ -1,3 +1,5 @@
+import EditarRegistro from '../components/EditarRegistro';
+import { PONTOS_MUDARAM } from '../desfazer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { filaDoTrabalho, jobSelecionado } from '../jobs';
 import { hojePendente, tom } from '../views';
@@ -8,7 +10,6 @@ import { readView } from '../theme';
 import TimelineView from './TimelineView';
 import {
   cacheToday,
-  descartar,
   enfileirar,
   enviarFila,
   getCachedToday,
@@ -96,6 +97,7 @@ export default function Dashboard() {
   // Ponto pendente de confirmação: o popup deixa ajustar a hora antes de gravar.
   const [pending, setPending] = useState<PunchKind | null>(null);
   const [pendingTime, setPendingTime] = useState('');
+  const [editando, setEditando] = useState<Punch | null>(null);
   // Sem servidor: os números da tela vêm do último retrato + fila local.
   const [semRede, setSemRede] = useState(false);
   const [fila, setFila] = useState(() => getFila(user?.id));
@@ -120,6 +122,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     load();
+    window.addEventListener(PONTOS_MUDARAM, load);
+    return () => window.removeEventListener(PONTOS_MUDARAM, load);
   }, [load]);
 
   // Fila local: redesenha quando um ponto entra ou sai dela.
@@ -290,6 +294,18 @@ export default function Dashboard() {
     />
   );
 
+  const edicao = editando && (
+    <EditarRegistro
+      alvo={editando}
+      date={view.today.date}
+      timezone={view.timezone}
+      punches={punches}
+      minimo={minimoIntervalo}
+      onClose={() => setEditando(null)}
+      onChanged={load}
+    />
+  );
+
   if (readView() === 'linha') {
     return (
       <>
@@ -310,9 +326,10 @@ export default function Dashboard() {
           busy={busy}
           error={error}
           onPunch={ask}
-          onChanged={load}
+          onEdit={setEditando}
         />
         {confirmacao}
+      {edicao}
       </>
     );
   }
@@ -388,6 +405,7 @@ export default function Dashboard() {
       </section>
 
       {confirmacao}
+      {edicao}
 
       {error && <div className="error">{error}</div>}
 
@@ -406,7 +424,7 @@ export default function Dashboard() {
             {[...punches]
               .sort((a, b) => a.ts.localeCompare(b.ts))
               .map((p) => (
-                <PunchRow key={p.id} p={p} onChanged={load} />
+                <PunchRow key={p.id} p={p} onEdit={setEditando} />
               ))}
           </ul>
         )}
@@ -474,34 +492,20 @@ const KIND_META: Record<PunchKind, { label: string; cls: string }> = {
   clock_out: { label: 'Saída', cls: 'k-out' },
 };
 
-function PunchRow({ p, onChanged }: { p: Punch; onChanged: () => void }) {
+function PunchRow({ p, onEdit }: { p: Punch; onEdit: (p: Punch) => void }) {
   const meta = KIND_META[p.kind];
-  async function del() {
-    if (!confirm('Remover este registro?')) return;
-    // Ponto ainda na fila nunca chegou ao servidor: some tirando ele da fila.
-    if (p.pending && p.clientId) {
-      descartar(p.clientId);
-      return;
-    }
-    try {
-      await api.del(`/api/punches/${p.id}`);
-      onChanged();
-    } catch (e) {
-      alert(isNetworkError(e) ? 'Sem conexão: só dá para remover um ponto já sincronizado online.' : (e as Error).message);
-    }
-  }
   return (
-    <li className={`punch-row${p.pending ? ' is-pending' : ''}`}>
-      <span className={`dot ${meta.cls}`} />
-      <span className="punch-label">{meta.label}</span>
-      <span className="punch-time">{fmtHora(p.ts)}</span>
-      {p.pending && (
-        <span className="pending-tag" title="aguardando envio" aria-label="aguardando envio">
-          <Icon name="timer" />
-        </span>
-      )}
-      <button className="link-btn danger icon-btn" onClick={del} aria-label="remover">
-        <Icon name="close" />
+    <li>
+      <button type="button" className={`punch-row${p.pending ? ' is-pending' : ''}`} aria-label={`Editar ${meta.label} das ${fmtHora(p.ts)}`} onClick={() => onEdit(p)}>
+        <span className={`dot ${meta.cls}`} />
+        <span className="punch-label">{meta.label}</span>
+        <span className="punch-time">{fmtHora(p.ts)}</span>
+        {p.pending && (
+          <span className="pending-tag" title="aguardando envio" aria-label="aguardando envio">
+            <Icon name="timer" />
+          </span>
+        )}
+        <i aria-hidden="true">›</i>
       </button>
     </li>
   );

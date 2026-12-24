@@ -1,10 +1,11 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import EmTodos, { useNosTrabalhos } from '../components/EmTodos';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, DayResponse, OverrideKind, PunchKind } from '../api';
-import { dayjs, fmtMin, fmtSigned, horaNoFuso, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api, DayResponse, OverrideKind, Punch, PunchKind } from '../api';
+import { dayjs, fmtMin, fmtSigned, WEEKDAYS_LONG, OVERRIDE_LABEL } from '../util';
 import { ScreenHeader } from '../header';
-import PunchSheet from '../components/PunchSheet';
+import EditarRegistro from '../components/EditarRegistro';
+import { PONTOS_MUDARAM } from '../desfazer';
 import { hojePendente, rotuloExcecao, tom } from '../views';
 
 // O tipo vem da posição do ponto no dia (entrada, saída, entrada, saída…), não
@@ -25,8 +26,8 @@ export default function DayEditor() {
   const [data, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [params] = useSearchParams();
-  const [editing, setEditing] = useState<number | 'new' | 'type' | null>(Number(params.get('editar')) || null);
+  const [editing, setEditing] = useState<'type' | null>(null);
+  const [alvo, setAlvo] = useState<Punch | 'novo' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -39,25 +40,9 @@ export default function DayEditor() {
 
   useEffect(() => {
     load();
+    window.addEventListener(PONTOS_MUDARAM, load);
+    return () => window.removeEventListener(PONTOS_MUDARAM, load);
   }, [load]);
-
-  /**
-   * Grava um ponto. O servidor recusa (409) o que deixaria um intervalo menor
-   * que o mínimo; aqui a gente pergunta e reenvia com `force` se o usuário
-   * quiser mesmo assim.
-   */
-  function salvarPonto(envia: (extra: Record<string, unknown>) => Promise<unknown>) {
-    return run(async () => {
-      try {
-        await envia({});
-      } catch (e) {
-        if (!(e instanceof ApiError) || e.code !== 'short_break') throw e;
-        if (!confirm(`${e.message} Registrar mesmo assim?`)) return;
-        await envia({ force: true });
-      }
-      setEditing(null);
-    });
-  }
 
   /** Envolve uma mutação: trava a UI, propaga erro e recarrega o dia. */
   async function run(fn: () => Promise<unknown>) {
@@ -86,8 +71,6 @@ export default function DayEditor() {
   const semana = WEEKDAYS_LONG[day.weekday];
   const titulo = `${semana.slice(0, 3)}, ${dayjs(day.date).format('D MMM')}`;
   const toggle = (alvo: typeof editing) => setEditing((atual) => (atual === alvo ? null : alvo));
-  const emEdicao = day.punches.find((p) => p.id === editing);
-  const fechar = () => { setEditing(null); setError(''); };
 
   return (
     <div className="page day-page">
@@ -136,7 +119,7 @@ export default function DayEditor() {
                     type="button"
                     className="tl-event punch-button"
                     aria-label={`Editar ${KIND_LABEL[p.kind]} das ${p.time}`}
-                    onClick={() => setEditing(p.id)}
+                    onClick={() => setAlvo(p)}
                   >
                     <span>{KIND_LABEL[p.kind]}</span>
                     <i aria-hidden="true">›</i>
@@ -153,29 +136,17 @@ export default function DayEditor() {
         </ol>
       )}
 
-      <button type="button" className="add-record" onClick={() => setEditing('new')}>+ Adicionar registro</button>
+      <button type="button" className="add-record" onClick={() => setAlvo('novo')}>+ Adicionar registro</button>
 
-      {emEdicao && (
-        <PunchSheet
-          key={emEdicao.id}
-          title={`${KIND_LABEL[emEdicao.kind]} das ${emEdicao.time}`}
-          initial={emEdicao.time ?? ''}
-          busy={busy}
-          error={error}
-          onClose={fechar}
-          onSave={(time) => salvarPonto((extra) => api.patch(`/api/punches/${emEdicao.id}`, { date: day.date, time, ...extra }))}
-          onDelete={() => run(async () => { await api.del(`/api/punches/${emEdicao.id}`); setEditing(null); })}
-        />
-      )}
-      {editing === 'new' && (
-        <PunchSheet
-          title="Novo registro"
-          initial=""
-          sugestao={horaNoFuso(new Date().toISOString(), data.timezone)}
-          busy={busy}
-          error={error}
-          onClose={fechar}
-          onSave={(time) => salvarPonto((extra) => api.post('/api/punches', { date: day.date, time, ...extra }))}
+      {alvo && (
+        <EditarRegistro
+          alvo={alvo}
+          date={day.date}
+          timezone={data.timezone}
+          punches={day.punches}
+          minimo={data.minBreakMinutes}
+          onClose={() => setAlvo(null)}
+          onChanged={load}
         />
       )}
 

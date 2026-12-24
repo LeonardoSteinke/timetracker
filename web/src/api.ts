@@ -132,7 +132,7 @@ export type DaySummary = {
   punches: Punch[];
 };
 
-export type DayResponse = { day: DaySummary; timezone: string; today: string };
+export type DayResponse = { day: DaySummary; timezone: string; today: string; minBreakMinutes: number };
 
 export type TodayResponse = {
   today: DaySummary;

@@ -1,3 +1,4 @@
+import Desfazer from './components/Desfazer';
 import { useEffect, useState, type ReactNode } from 'react';
 import JobSwitcher from './components/JobSwitcher';
 import { JobsProvider, useJobs } from './jobsContext';
@@ -156,6 +157,7 @@ function Casco() {
         </HeaderSlot.Provider>
       </main>
       <BottomNav />
+      <Desfazer />
     </div>
   );
 }
