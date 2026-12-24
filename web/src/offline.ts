@@ -163,8 +163,7 @@ function novoId(): string {
 }
 
 /** Enfileira um ponto e devolve o registro pendente para exibição imediata. */
-export function enfileirar(userId: number, ts: string, note?: string | null, force = false): PontoPendente {
-  const job = jobSelecionado() ?? undefined;
+export function enfileirar(userId: number, ts: string, note?: string | null, force = false, job = jobSelecionado() ?? undefined): PontoPendente {
   const p: PontoPendente = { clientId: novoId(), userId, ts, note: note ?? null, force, job };
   setFila([...getFila(), p]);
   return p;

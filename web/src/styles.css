@@ -1026,7 +1026,15 @@ html[data-theme] .timeline-page .btn-big.is-quiet { background:transparent; colo
 .sheet-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .sheet .sheet-save { border:0; background:var(--indigo); color:var(--bg); }
 .sheet .sheet-delete { border-color:var(--red); background:none; color:var(--red); }
-.sheet .sheet-delete.is-armed { background:var(--red); color:var(--bg); }
+.sheet-modes, .sheet-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.sheet .sheet-modes button[aria-pressed="true"] { border-color:var(--indigo); color:var(--indigo); }
+.sheet-pair label { display:flex; flex-direction:column; gap:4px; min-width:0; margin:0; color:var(--muted); font-size:var(--fs-md); }
+.sheet .sheet-preview { font-size:var(--fs-md); color:var(--muted); }
+.sheet-preview strong { display:block; color:var(--text); }
+.undo-toast { position:fixed; z-index:60; left:12px; right:12px; top:calc(12px + env(safe-area-inset-top)); max-width:456px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); box-shadow:var(--shadow); font-size:var(--fs-md); }
+.undo-toast button { min-height:44px; padding:0 14px; border:0; background:none; color:var(--indigo); font:inherit; font-weight:700; }
+.punch-list button.punch-row { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; border-width:0 0 1px; background:none; color:var(--text); font:inherit; text-align:left; }
+.punch-list button.punch-row .punch-label { flex:1; }
 .add-record { padding:14px; border:1px dashed var(--border); border-radius:14px; background:none; color:var(--indigo); font:inherit; font-size:var(--fs-md); font-weight:700; }
 .day-type { display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border); margin-top:8px; }
 .row-link { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; }

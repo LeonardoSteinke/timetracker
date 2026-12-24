@@ -1,31 +1,42 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { somarMinutos } from '../views';
+import { resumoDia } from '../day';
 
-/** Folha de baixo para corrigir, excluir ou incluir um registro. */
+/** Folha de baixo para corrigir, excluir ou incluir registros. */
 export default function PunchSheet({
-  title, initial, sugestao = '', busy, error, onSave, onDelete, onClose,
+  title, initial, sugestao = '', outros, busy, error, onSave, onDelete, onClose,
 }: {
   title: string;
   /** '' = registro novo */
   initial: string;
   /** Horário já preenchido num registro novo (o iOS mostra o campo vazio em branco). */
   sugestao?: string;
+  /** Os demais registros do dia, para mostrar como ele vai ficar. */
+  outros: string[];
   busy: boolean;
   error: string;
-  onSave: (time: string) => void;
+  /** Um horário, ou dois quando se adiciona um intervalo (saída e volta). */
+  onSave: (horas: string[]) => void;
   onDelete?: () => void;
   onClose: () => void;
 }) {
   const [time, setTime] = useState(initial || sugestao);
-  // excluir pede um segundo toque no mesmo botão, sem janela do navegador
-  const [confirmando, setConfirmando] = useState(false);
+  const [intervalo, setIntervalo] = useState(false);
+  const [saida, setSaida] = useState('12:00');
+  const [volta, setVolta] = useState('13:00');
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, [onClose]);
+
+  const horas = intervalo ? [saida, volta] : [time];
+  const valido = intervalo ? !!saida && saida < volta : !!time;
+  const campo = (rotulo: string, valor: string, muda: (v: string) => void) => (
+    <input className="sheet-time" type="time" aria-label={rotulo} value={valor} onChange={(e) => muda(e.target.value)} disabled={busy} />
+  );
 
   return createPortal(
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -36,9 +47,9 @@ export default function PunchSheet({
         aria-label={title}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!time) return;
-          if (time === initial) onClose();
-          else onSave(time);
+          if (!valido) return;
+          if (time === initial && initial) onClose();
+          else onSave(horas);
         }}
       >
         <header>
@@ -46,7 +57,21 @@ export default function PunchSheet({
           <button type="button" className="sheet-close" onClick={onClose}>Cancelar</button>
         </header>
 
-        <input className="sheet-time" type="time" aria-label="Horário" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy} />
+        {!initial && (
+          <div className="sheet-modes" role="group" aria-label="O que adicionar">
+            <button type="button" aria-pressed={!intervalo} onClick={() => setIntervalo(false)}>Um registro</button>
+            <button type="button" aria-pressed={intervalo} onClick={() => setIntervalo(true)}>Intervalo</button>
+          </div>
+        )}
+
+        {intervalo ? (
+          <div className="sheet-pair">
+            <label>Saída{campo('Saída', saida, setSaida)}</label>
+            <label>Volta{campo('Volta', volta, setVolta)}</label>
+          </div>
+        ) : (
+          campo('Horário', time, setTime)
+        )}
 
         {initial && (
           <div className="sheet-steps">
@@ -58,17 +83,22 @@ export default function PunchSheet({
           </div>
         )}
 
+        <p className="sheet-preview" aria-live="polite">
+          {valido ? <>O dia fica: <strong>{resumoDia([...outros, ...horas])}</strong></> : intervalo ? 'A volta precisa ser depois da saída.' : 'Informe o horário.'}
+        </p>
+
         {error && <div className="error">{error}</div>}
 
-        <button className="sheet-save" disabled={busy || !time}>
-          {initial ? 'Salvar horário' : 'Adicionar registro'}
+        <button className="sheet-save" disabled={busy || !valido}>
+          {initial ? 'Salvar horário' : intervalo ? 'Adicionar intervalo' : 'Adicionar registro'}
         </button>
         {onDelete && (
-          <button type="button" className={`sheet-delete${confirmando ? ' is-armed' : ''}`} disabled={busy} onClick={() => (confirmando ? onDelete() : setConfirmando(true))}>
-            {confirmando ? 'Toque de novo para excluir' : 'Excluir registro'}
-          </button>
+          <>
+            <button type="button" className="sheet-delete" disabled={busy} onClick={onDelete}>Excluir registro</button>
+            <p className="muted small">Sem ele: {resumoDia(outros)}</p>
+          </>
         )}
-        {!initial && <p className="muted small">Entrada ou saída é decidido pela ordem dos horários.</p>}
+        {!initial && !intervalo && <p className="muted small">Entrada ou saída é decidido pela ordem dos horários.</p>}
       </form>
     </div>,
     document.body

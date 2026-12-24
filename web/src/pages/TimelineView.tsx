@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import type { DayOverride, Punch, PunchKind } from '../api';
 import { rotuloExcecao } from '../views';
 import { buildTimeline, type TimelineRow } from '../timeline';
@@ -8,7 +7,7 @@ const ROTULO: Record<PunchKind, string> = { clock_in: 'Entrada', clock_out: 'Sa�
 
 export default function TimelineView({
   date, timezone, punches, nowMs, workedSec, pauseSec, expected, remaining, onBreak,
-  totalBalance, todayBalance, override, stale, busy, error, onPunch, onChanged,
+  totalBalance, todayBalance, override, stale, busy, error, onPunch, onEdit,
 }: {
   date: string;
   timezone: string;
@@ -26,7 +25,7 @@ export default function TimelineView({
   busy: boolean;
   error: string;
   onPunch: (kind: PunchKind) => void;
-  onChanged: () => void;
+  onEdit: (p: Punch) => void;
 }) {
   const t = buildTimeline({ punches, nowMs, expected, remaining, onBreak });
   const hora = (ms: number) => horaNoFuso(new Date(ms).toISOString(), timezone);
@@ -65,13 +64,6 @@ export default function TimelineView({
   const parcial = (aberto || t.mode === 'empty') && expected > 0 && !cumprida;
   const banco = parcial ? totalBalance - todayBalance : totalBalance;
 
-  async function acaoPendente(p: Punch) {
-    if (!p.clientId || !confirm('Este ponto ainda não foi enviado. Remover?')) return;
-    const { descartar } = await import('../offline');
-    descartar(p.clientId);
-    onChanged();
-  }
-
   function renderRow(row: TimelineRow, i: number) {
     if (row.type === 'segment') {
       const texto = row.kind === 'ahead'
@@ -96,17 +88,12 @@ export default function TimelineView({
       );
     } else if (row.type === 'end') {
       conteudo = <span className="tl-event">Fecha a jornada</span>;
-    } else if (row.punch.pending) {
-      conteudo = (
-        <button type="button" className="tl-event link-btn" onClick={() => void acaoPendente(row.punch)}>
-          <span>{ROTULO[row.punch.kind]}, aguardando envio</span><i aria-hidden="true">›</i>
-        </button>
-      );
     } else {
+      const p = row.punch;
       conteudo = (
-        <Link className="tl-event" to={`/dia/${date}?editar=${row.punch.id}`} aria-label={`Editar ${ROTULO[row.punch.kind]} das ${hora(row.ms)}`}>
-          <span>{ROTULO[row.punch.kind]}</span><i aria-hidden="true">›</i>
-        </Link>
+        <button type="button" className="tl-event punch-button" aria-label={`Editar ${ROTULO[p.kind]} das ${hora(row.ms)}`} onClick={() => onEdit(p)}>
+          <span>{ROTULO[p.kind]}{p.pending && ', aguardando envio'}</span><i aria-hidden="true">›</i>
+        </button>
       );
     }
     return (

@@ -71,7 +71,12 @@ router.get('/day', (req, res) => {
 
   const [day] = rangeSummaries(req.user.id, date, date, settings, nowIso);
   day.punches = day.punches.map((p) => ({ ...p, time: localTimeKey(p.ts, settings.timezone) }));
-  res.json({ day, timezone: settings.timezone, today: localDateKey(nowIso, settings.timezone) });
+  res.json({
+    day,
+    timezone: settings.timezone,
+    today: localDateKey(nowIso, settings.timezone),
+    minBreakMinutes: settings.min_break_minutes,
+  });
 });
 
 /** Exportação CSV do período — abre direto no navegador (cookie de sessão). */

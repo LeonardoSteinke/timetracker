@@ -1,4 +1,5 @@
 // Lista de trabalhos da conta e qual está na tela.
+import { PONTOS_MUDARAM } from './desfazer';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, Settings, TodayResponse } from './api';
@@ -55,6 +56,11 @@ export function JobsProvider({ userId, children }: { userId: number; children: R
     recarregar();
   }, [recarregar, pathname]);
   useEffect(() => subscribe(() => void recarregar()), [recarregar]);
+  useEffect(() => {
+    const mudou = () => void recarregar();
+    window.addEventListener(PONTOS_MUDARAM, mudou);
+    return () => window.removeEventListener(PONTOS_MUDARAM, mudou);
+  }, [recarregar]);
 
   // guarda o dia de cada trabalho ativo, para trocar entre eles sem internet
   const ativos = jobs.length > 1 ? jobs.filter((j) => !j.archived).map((j) => j.id).join() : '';
