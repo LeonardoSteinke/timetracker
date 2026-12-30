@@ -1,0 +1,11 @@
+# Publica a porta direto, sem proxy reverso. O .env.example já liga este arquivo
+# pela variável COMPOSE_FILE. Requer Docker Compose 2.24.4 ou mais novo.
+services:
+  app:
+    container_name: !reset null
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports: ["${PORTA:-3000}:3000"]
+
+networks:
+  proxy_net: !override
+    driver: bridge
