@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 200" role="img" aria-label="TimeTracker: seu ponto e seu banco de horas, na sua máquina">
+  <rect width="760" height="200" rx="18" fill="#2b2f5b"/>
+  <g transform="translate(48 42)">
+    <circle cx="60" cy="58" r="54" fill="#f4ead5"/><circle cx="60" cy="58" r="54" fill="none" stroke="#e6d6b4" stroke-width="7"/>
+    <g stroke="#2b2f5b" stroke-width="4" stroke-linecap="round" opacity=".45"><path d="M60 14v8M60 94v8M16 58h8M96 58h8"/></g>
+    <path d="M60 58V30" stroke="#2b2f5b" stroke-width="6" stroke-linecap="round"/><path d="M60 58l21 13" stroke="#d9603b" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="58" r="5" fill="#d9603b"/>
+    <path d="M101 100l12 12 22-26" stroke="#d9603b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <text x="216" y="104" font-family="Georgia,'Times New Roman',serif" font-size="66" font-weight="700" fill="#f4ead5">TimeTracker</text>
+  <text x="219" y="142" font-family="Helvetica,Arial,sans-serif" font-size="22" fill="#c8cbe6">seu ponto e seu banco de horas, na sua máquina</text>
+</svg>
