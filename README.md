@@ -12,9 +12,9 @@ Sabe aquela dúvida no fim do mês, se você está devendo hora ou se é a empre
 *Self-hosted time clock and overtime balance. Installable PWA, single container, SQLite. The app and docs are in Portuguese.*
 
 <p align="center">
-  <img src="docs/telas/14-hoje-trabalhando.png" width="240" alt="Tela Hoje, com o cronômetro do dia">
-  <img src="docs/telas/16-semana.png" width="240" alt="Tela Semana, com trabalhado e previsto">
-  <img src="docs/telas/17-historico.png" width="240" alt="Tela Histórico, com o saldo acumulado">
+  <img src="docs/telas/14-hoje-trabalhando.png" width="200" alt="Tela Hoje, com o cronômetro do dia">
+  <img src="docs/telas/16-semana.png" width="200" alt="Tela Semana, com trabalhado e previsto">
+  <img src="docs/telas/17-historico.png" width="200" alt="Tela Histórico, com o saldo acumulado">
 </p>
 
 ## Antes e depois
