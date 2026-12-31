@@ -5,6 +5,7 @@
   <img src="https://img.shields.io/badge/PWA-instal%C3%A1vel-1f3a3d" alt="PWA instalável">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-d9603b" alt="Licença MIT"></a>
   <a href="https://buymeacoffee.com/leonardosteinke"><img src="https://img.shields.io/badge/apoiar-um%20caf%C3%A9-ffdd00?logo=buymeacoffee&logoColor=black" alt="Apoiar com um café"></a>
+  <a href="https://www.linkedin.com/in/leonardo-steinke/"><img src="https://img.shields.io/badge/LinkedIn-conectar-0a66c2" alt="Conectar no LinkedIn"></a>
 </p>
 
 Sabe aquela dúvida no fim do mês, se você está devendo hora ou se é a empresa que deve? O TimeTracker responde. Você bate o ponto pelo celular, ele soma tudo contra a sua jornada e mostra o saldo na hora. Seus horários ficam num arquivo seu, não no servidor dos outros.
@@ -91,6 +92,10 @@ Achou um erro? [Abra uma issue](https://github.com/LeonardoSteinke/timetracker/i
 O TimeTracker é gratuito. Se ele salvou o seu banco de horas, um café ajuda a mantê-lo:
 
 <a href="https://buymeacoffee.com/leonardosteinke"><img src="https://img.shields.io/badge/Me%20pague%20um%20caf%C3%A9-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Me pague um café"></a>
+
+## Contato
+
+Feito por Leonardo Steinke. Vamos nos conectar no [LinkedIn](https://www.linkedin.com/in/leonardo-steinke/).
 
 ## Licença
 
